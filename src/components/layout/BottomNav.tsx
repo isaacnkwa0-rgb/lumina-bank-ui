@@ -5,24 +5,24 @@ import { usePathname, useRouter } from "next/navigation";
 import { useMoreSheet } from "@/lib/more-sheet-context";
 import { useLanguage, type TranslationKey } from "@/lib/i18n";
 import {
-  Home, CreditCard, ArrowLeftRight, LayoutGrid, Landmark,
-  BarChart3, Percent, Target, Bell, Settings,
+  Home, CreditCard, LayoutGrid, Landmark,
+  ChartColumnIncreasing, Percent, Target, Bell, Settings,
   TrendingUp, X, Bitcoin, ShieldCheck, Building2, Receipt,
   HelpCircle, Repeat2, Users, Banknote, AlertTriangle, ArrowDownToLine,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const mainNav = [
-  { href: "/dashboard", labelKey: "nav.home",     icon: Home },
-  { href: "/accounts",  labelKey: "nav.accounts", icon: Landmark },
-  { href: "/transfer",  labelKey: "nav.transfer", icon: ArrowLeftRight },
-  { href: "/cards",     labelKey: "nav.cards",    icon: CreditCard },
+  { href: "/dashboard", labelKey: "nav.home",      icon: Home },
+  { href: "/accounts",  labelKey: "nav.accounts",  icon: Landmark },
+  { href: "/cards",     labelKey: "nav.cards",     icon: CreditCard },
+  { href: "/analytics", labelKey: "nav.analytics", icon: ChartColumnIncreasing },
 ] as const;
 
 const moreItems = [
   { href: "/transactions",   labelKey: "nav.transactions",    icon: Receipt,        color: "bg-slate-100  text-slate-600"    },
   { href: "/deposit",        labelKey: "nav.deposit",         icon: ArrowDownToLine,color: "bg-green-50   text-green-600"    },
-  { href: "/analytics",      labelKey: "nav.analytics",       icon: BarChart3,     color: "bg-blue-50    text-blue-600"     },
+  { href: "/analytics",      labelKey: "nav.analytics",       icon: ChartColumnIncreasing,     color: "bg-blue-50    text-blue-600"     },
   { href: "/crypto",         labelKey: "nav.crypto",          icon: Bitcoin,       color: "bg-orange-50  text-orange-500"   },
   { href: "/investments",    labelKey: "nav.investments",     icon: TrendingUp,    color: "bg-emerald-50 text-emerald-600"  },
   { href: "/loans",          labelKey: "nav.loans",           icon: Banknote,      color: "bg-purple-50  text-purple-600"   },
@@ -71,7 +71,7 @@ export function BottomNav() {
                 href={href}
                 className={cn(
                   "flex-1 flex flex-col items-center justify-center gap-1 transition-all duration-150",
-                  active ? "text-[#DB0011]" : "text-[#AAAAAA]"
+                  active ? "text-[#DB0011]" : "text-[#1A1A1A]"
                 )}
                 aria-label={label}
               >
@@ -79,9 +79,9 @@ export function BottomNav() {
                   "h-8 w-8 rounded-xl flex items-center justify-center transition-all duration-150",
                   active ? "bg-red-50" : "bg-transparent"
                 )}>
-                  <Icon size={18} strokeWidth={active ? 2.5 : 1.8} />
+                  <Icon size={20} strokeWidth={active ? 2.8 : 2.2} />
                 </div>
-                <span className="text-[9px] font-medium leading-none">{label}</span>
+                <span className="text-[9px] font-bold leading-none">{label}</span>
               </Link>
             );
           })}
@@ -91,7 +91,7 @@ export function BottomNav() {
             onClick={openSheet}
             className={cn(
               "flex-1 flex flex-col items-center justify-center gap-1 transition-all duration-150",
-              moreActive ? "text-[#DB0011]" : "text-[#AAAAAA]"
+              moreActive ? "text-[#DB0011]" : "text-[#1A1A1A]"
             )}
             aria-label="More"
           >
@@ -99,9 +99,9 @@ export function BottomNav() {
               "h-8 w-8 rounded-xl flex items-center justify-center transition-all duration-150",
               moreActive ? "bg-red-50" : "bg-transparent"
             )}>
-              <LayoutGrid size={18} strokeWidth={moreActive ? 2.5 : 1.8} />
+              <LayoutGrid size={20} strokeWidth={moreActive ? 2.8 : 2.2} />
             </div>
-            <span className="text-[9px] font-medium leading-none">More</span>
+            <span className="text-[9px] font-bold leading-none">More</span>
           </button>
         </div>
       </nav>

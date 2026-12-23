@@ -7,6 +7,7 @@ import { TopBar } from "@/components/layout/TopBar";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { MoreSheetProvider } from "@/lib/more-sheet-context";
+import { CurrencyProvider } from "@/lib/currency-context";
 import { KycBanner } from "@/components/KycBanner";
 
 export default function AppLayout({ children }: { children: ReactNode }) {
@@ -22,6 +23,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   }, []);
 
   return (
+    <CurrencyProvider>
     <MoreSheetProvider>
       {/* Desktop sidebar */}
       <Sidebar />
@@ -35,5 +37,6 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         <BottomNav />
       </div>
     </MoreSheetProvider>
+    </CurrencyProvider>
   );
 }
