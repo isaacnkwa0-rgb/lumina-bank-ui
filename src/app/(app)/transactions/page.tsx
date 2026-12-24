@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { RefreshCw, Filter, X, ArrowLeftRight, Download, ChevronLeft } from "lucide-react";
 import { transactionsApi, type Transaction } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n";
 import { formatDate } from "@/lib/utils";
 import { TransactionItem } from "@/components/transactions/TransactionItem";
-import { Button } from "@/components/ui/Button";
 import { SkeletonList } from "@/components/ui/LoadingSpinner";
 import { EmptyState } from "@/components/ui/EmptyState";
 
@@ -23,25 +22,35 @@ export default function TransactionsPage() {
   const router = useRouter();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [category, setCategory] = useState("All");
   const [type, setType] = useState<"all" | "debit" | "credit">("all");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [showFilters, setShowFilters] = useState(false);
-  const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [error, setError] = useState("");
 
+  const pageRef = useRef(1);
+  const isFetchingRef = useRef(false);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+
   const fetchTransactions = useCallback(
     async (reset = false) => {
-      if (reset) setLoading(true);
+      if (isFetchingRef.current) return;
+      isFetchingRef.current = true;
       setError("");
-      const currentPage = reset ? 1 : page;
+      if (reset) {
+        setLoading(true);
+        pageRef.current = 1;
+      } else {
+        setLoadingMore(true);
+      }
       try {
         const res = await transactionsApi.list({
           limit: PAGE_SIZE,
-          page: currentPage,
+          page: pageRef.current,
           category: category !== "All" ? category : undefined,
           type: type !== "all" ? type : undefined,
           startDate: startDate || undefined,
@@ -50,21 +59,39 @@ export default function TransactionsPage() {
         const data = res.data.data;
         setTransactions(reset ? data : (prev) => [...prev, ...data]);
         setHasMore(data.length === PAGE_SIZE);
-        if (reset) setPage(2); else setPage((p) => p + 1);
+        pageRef.current += 1;
       } catch {
         setError(t("transactions.couldNotLoad"));
       } finally {
         setLoading(false);
         setRefreshing(false);
+        setLoadingMore(false);
+        isFetchingRef.current = false;
       }
     },
-    [category, type, startDate, endDate, page, t]
+    [category, type, startDate, endDate, t]
   );
 
   useEffect(() => {
     fetchTransactions(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [category, type, startDate, endDate]);
+
+  // Infinite scroll — load next page when sentinel scrolls into view
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || !hasMore) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          fetchTransactions(false);
+        }
+      },
+      { rootMargin: "300px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasMore, fetchTransactions]);
 
   function handleRefresh() { setRefreshing(true); fetchTransactions(true); }
 
@@ -89,8 +116,6 @@ export default function TransactionsPage() {
   }, {});
 
   const hasActiveFilters = category !== "All" || type !== "all" || startDate || endDate;
-  const creditCount = transactions.filter((tx) => tx.type === "CREDIT").length;
-  const debitCount = transactions.filter((tx) => tx.type === "DEBIT").length;
 
   const typeLabels: Record<"all" | "debit" | "credit", string> = {
     all: t("transactions.all"),
@@ -230,23 +255,33 @@ export default function TransactionsPage() {
             description={t("transactions.noTransactionsDesc")}
           />
         ) : (
-          Object.entries(grouped).map(([date, txs]) => (
-            <div key={date}>
-              <div className="px-4 py-2.5 bg-[#F8F8F8] border-b border-[#EFEFEF]">
-                <p className="text-[10px] font-bold text-[#AAAAAA] uppercase tracking-widest">{date}</p>
+          <>
+            {Object.entries(grouped).map(([date, txs]) => (
+              <div key={date}>
+                <div className="px-4 py-2.5 bg-[#F8F8F8] border-b border-[#EFEFEF]">
+                  <p className="text-[10px] font-bold text-[#AAAAAA] uppercase tracking-widest">{date}</p>
+                </div>
+                {txs.map((tx) => (
+                  <TransactionItem key={tx.id} transaction={tx} />
+                ))}
               </div>
-              {txs.map((tx) => (
-                <TransactionItem key={tx.id} transaction={tx} />
-              ))}
-            </div>
-          ))
-        )}
-        {hasMore && transactions.length > 0 && (
-          <div className="p-4">
-            <Button variant="secondary" fullWidth onClick={() => fetchTransactions(false)} isLoading={loading && page > 1}>
-              {t("transactions.loadMore")}
-            </Button>
-          </div>
+            ))}
+
+            {/* Infinite scroll sentinel */}
+            {hasMore && (
+              <div ref={sentinelRef} className="flex justify-center py-5">
+                {loadingMore && (
+                  <div className="h-5 w-5 rounded-full border-2 border-[#DB0011] border-t-transparent animate-spin" />
+                )}
+              </div>
+            )}
+
+            {!hasMore && (
+              <p className="text-center text-[11px] text-[#BBBBBB] py-5">
+                All transactions loaded
+              </p>
+            )}
+          </>
         )}
       </div>
     </div>
