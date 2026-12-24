@@ -34,7 +34,6 @@ export default function TransactionsPage() {
 
   const pageRef = useRef(1);
   const isFetchingRef = useRef(false);
-  const sentinelRef = useRef<HTMLDivElement>(null);
 
   const fetchTransactions = useCallback(
     async (reset = false) => {
@@ -77,20 +76,21 @@ export default function TransactionsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [category, type, startDate, endDate]);
 
-  // Infinite scroll — load next page when sentinel scrolls into view
+  // Infinite scroll via scroll event — fires reliably regardless of DOM timing
   useEffect(() => {
-    const el = sentinelRef.current;
-    if (!el || !hasMore) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting) {
-          fetchTransactions(false);
-        }
-      },
-      { rootMargin: "300px" }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
+    if (!hasMore) return;
+    function onScroll() {
+      if (isFetchingRef.current) return;
+      const scrolled = window.scrollY + window.innerHeight;
+      const threshold = document.documentElement.scrollHeight - 400;
+      if (scrolled >= threshold) {
+        fetchTransactions(false);
+      }
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    // Trigger immediately in case the first page doesn't fill the screen
+    onScroll();
+    return () => window.removeEventListener("scroll", onScroll);
   }, [hasMore, fetchTransactions]);
 
   function handleRefresh() { setRefreshing(true); fetchTransactions(true); }
@@ -267,12 +267,9 @@ export default function TransactionsPage() {
               </div>
             ))}
 
-            {/* Infinite scroll sentinel */}
-            {hasMore && (
-              <div ref={sentinelRef} className="flex justify-center py-5">
-                {loadingMore && (
-                  <div className="h-5 w-5 rounded-full border-2 border-[#DB0011] border-t-transparent animate-spin" />
-                )}
+            {loadingMore && (
+              <div className="flex justify-center py-5">
+                <div className="h-5 w-5 rounded-full border-2 border-[#DB0011] border-t-transparent animate-spin" />
               </div>
             )}
 
