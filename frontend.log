@@ -4,16 +4,27 @@
 
 ▲ Next.js 16.2.10 (Turbopack)
 - Local:         http://localhost:3000
-- Network:       http://192.168.5.9:3000
+- Network:       http://192.168.5.4:3000
 - Environments: .env.local
-✓ Ready in 1409ms
+✓ Ready in 3.4s
 
-○ Compiling / ...
- GET / 200 in 8.2s (next.js: 7.2s, application-code: 959ms)
- GET / 200 in 177ms (next.js: 9ms, application-code: 169ms)
- GET /login 200 in 554ms (next.js: 76ms, application-code: 478ms)
- GET / 200 in 172ms (next.js: 7ms, application-code: 165ms)
- GET / 200 in 183ms (next.js: 8ms, application-code: 174ms)
- GET / 200 in 193ms (next.js: 8ms, application-code: 185ms)
- GET / 200 in 167ms (next.js: 6ms, application-code: 161ms)
-✓ Compiled in 2.6s
+ GET /login 200 in 5.0s (next.js: 2.4s, application-code: 2.6s)
+⚠ Blocked cross-origin request to Next.js dev resource /_next/webpack-hmr from "192.168.5.4".
+Cross-origin access to Next.js dev resources is blocked by default for safety.
+
+To allow this host in development, add it to "allowedDevOrigins" in next.config.js and restart the dev server:
+
+// next.config.js
+module.exports = {
+  allowedDevOrigins: ['192.168.5.4'],
+}
+
+Read more: https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins
+ GET /login?identifier=debbiebach92%40gmail.com&password=Mex%3D2020 200 in 155ms (next.js: 14ms, application-code: 141ms)
+ GET /login?identifier=debbiebach92%40gmail.com&password=Mex%3D2020 200 in 202ms (next.js: 8ms, application-code: 194ms)
+ GET /login?identifier=garretraymond22%40gmail.com&password=jjjk 200 in 152ms (next.js: 15ms, application-code: 137ms)
+ GET /login?identifier=garretraymond22%40gmail.com&password=jjjk 200 in 320ms (next.js: 13ms, application-code: 307ms)
+ GET /login?identifier=garretraymond22%40gmail.com&password=jjjk 200 in 217ms (next.js: 8ms, application-code: 209ms)
+ GET /login?identifier=garretraymond22%40gmail.com&password=jjjk 200 in 298ms (next.js: 62ms, application-code: 236ms)
+ GET /login?identifier=garretraymond22%40gmail.com&password=jjjk 200 in 307ms (next.js: 15ms, application-code: 292ms)
+Terminated

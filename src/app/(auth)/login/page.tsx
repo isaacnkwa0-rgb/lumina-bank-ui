@@ -30,10 +30,7 @@ function isColdStart(err: unknown): { yes: boolean; retryAfter: number } {
   const status = e.response?.status;
   const yes =
     code === "SYS_WARMING" ||
-    !e.response ||
-    status === 502 ||
-    status === 503 ||
-    status === 504;
+    status === 503;
   const retryAfter = e.response?.data?.error?.retryAfter ?? 10;
   return { yes, retryAfter };
 }
@@ -43,13 +40,16 @@ export default function LoginPage() {
   const { t } = useLanguage();
   const [apiError, setApiError] = useState<string>("");
   const [warmingUp, setWarmingUp] = useState(false);
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
 
   const {
-    register,
     handleSubmit,
     formState: { errors, isSubmitting },
+    register,
   } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
+    values: { identifier, password },
   });
 
   async function onSubmit(data: LoginForm) {
@@ -63,6 +63,7 @@ export default function LoginPage() {
       } catch (err: unknown) {
         const { yes, retryAfter } = isColdStart(err);
 
+        // Only retry on explicit server warm-up signal, not plain network errors
         if (yes && attempt < MAX_WARM_RETRIES) {
           setWarmingUp(true);
           await new Promise<void>((resolve) =>
@@ -93,7 +94,7 @@ export default function LoginPage() {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="px-6 py-6 space-y-6">
+      <form method="POST" onSubmit={(e) => { e.preventDefault(); handleSubmit(onSubmit)(e); }} className="px-6 py-6 space-y-6">
         {warmingUp && (
           <div className="bg-amber-50 border-l-4 border-amber-400 p-4 rounded-sm">
             <p className="text-sm text-amber-700 font-medium">
@@ -115,7 +116,8 @@ export default function LoginPage() {
           autoCapitalize="none"
           placeholder="email@example.com or 0123456789"
           error={errors.identifier?.message}
-          {...register("identifier")}
+          value={identifier}
+          {...register("identifier", { onChange: (e) => setIdentifier(e.target.value) })}
         />
 
         <Input
@@ -123,7 +125,8 @@ export default function LoginPage() {
           type="password"
           autoComplete="current-password"
           error={errors.password?.message}
-          {...register("password")}
+          value={password}
+          {...register("password", { onChange: (e) => setPassword(e.target.value) })}
         />
 
         <div className="pt-2">
