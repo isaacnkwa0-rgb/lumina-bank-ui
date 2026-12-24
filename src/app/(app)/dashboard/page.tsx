@@ -332,9 +332,14 @@ export default function DashboardPage() {
                   <p className="text-[13px] font-medium text-[#1A1A1A] truncate">{tx.description}</p>
                   <p className="text-[11px] text-[#BBBBBB] mt-0.5">{fmtDate(tx.createdAt)}</p>
                 </div>
-                <span className={`text-[13px] font-bold flex-shrink-0 ${tx.type === "CREDIT" ? "text-green-600" : "text-[#1A1A1A]"}`}>
-                  {tx.type === "CREDIT" ? "+" : "−"}{formatCurrency(convert(Number(tx.amount), tx.currency), displayCurrency)}
-                </span>
+                <div className="flex-shrink-0 text-right">
+                  <p className={`text-[13px] font-bold ${tx.type === "CREDIT" ? "text-green-600" : "text-[#DB0011]"}`}>
+                    {tx.type === "CREDIT" ? "+" : "−"}{formatCurrency(convert(Number(tx.amount), tx.currency), displayCurrency)}
+                  </p>
+                  <p className="text-[10px] text-[#BBBBBB] mt-0.5">
+                    Bal. {formatCurrency(Number(tx.balanceAfter), tx.currency)}
+                  </p>
+                </div>
               </Link>
             ))
           )}
