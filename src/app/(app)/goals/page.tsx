@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { goalsApi, accountsApi, type Goal, type Account } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n";
 import { formatCurrency, formatDate } from "@/lib/utils";
+import { useCurrency } from "@/lib/currency-context";
 import { SkeletonBlock } from "@/components/ui/LoadingSpinner";
 import {
   Plus, X, Target, ChevronDown, CheckCircle2,
@@ -50,6 +51,7 @@ function ContributeSheet({
   goal: Goal; accounts: Account[]; onClose: () => void; onDone: (updated: Goal) => void;
 }) {
   const { t } = useLanguage();
+  const { convert, displayCurrency } = useCurrency();
   const [amount, setAmount]   = useState("");
   const [accId, setAccId]     = useState(accounts[0]?.id ?? "");
   const [loading, setLoading] = useState(false);
@@ -110,7 +112,7 @@ function ContributeSheet({
               <CheckCircle2 size={32} className="text-green-500" />
             </div>
             <p className="text-lg font-bold text-[#222]">{t("goals.added")}</p>
-            <p className="text-sm text-[#999] mt-1">{formatCurrency(num)} added to {goal.name}</p>
+            <p className="text-sm text-[#999] mt-1">{formatCurrency(convert(num, "GBP"), displayCurrency)} added to {goal.name}</p>
           </div>
         ) : (
           <div className="px-5 pt-3 pb-8 space-y-5">
@@ -120,7 +122,7 @@ function ContributeSheet({
               <div>
                 <p className="text-sm font-bold text-[#222]">{goal.name}</p>
                 <p className="text-xs text-[#AAAAAA]">
-                  {formatCurrency(Number(goal.currentAmount))} saved · {formatCurrency(remaining)} remaining
+                  {formatCurrency(convert(Number(goal.currentAmount), "GBP"), displayCurrency)} saved · {formatCurrency(convert(remaining, "GBP"), displayCurrency)} remaining
                 </p>
               </div>
             </div>
@@ -131,7 +133,7 @@ function ContributeSheet({
                 {t("goals.addAmount")}
               </label>
               <div className="flex items-center border-2 border-[#E3E3E3] rounded-2xl px-4 h-14 focus-within:border-[#DB0011] transition-colors">
-                <span className="text-xl font-bold text-[#BBBBBB] mr-1">£</span>
+                <span className="text-xl font-bold text-[#BBBBBB] mr-1">{formatCurrency(0, displayCurrency).replace(/[0-9.,\s]/g, "").trim()}</span>
                 <input
                   type="number"
                   inputMode="decimal"
@@ -150,7 +152,7 @@ function ContributeSheet({
                   className={`py-2.5 rounded-xl text-xs font-bold transition-all ${
                     num === v ? "bg-[#DB0011] text-white" : "bg-[#F5F5F5] text-[#444] hover:bg-[#EBEBEB]"
                   }`}>
-                  £{v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}
+                  {formatCurrency(convert(v, "GBP"), displayCurrency)}
                 </button>
               ))}
             </div>
@@ -191,7 +193,7 @@ function ContributeSheet({
 
             <button onClick={submit} disabled={!canSave}
               className="w-full py-4 rounded-2xl bg-[#DB0011] text-white font-bold text-sm hover:bg-[#b0000d] transition-colors disabled:opacity-40">
-              {loading ? "Saving…" : `Add ${num > 0 ? formatCurrency(num) : "funds"}`}
+              {loading ? "Saving…" : `Add ${num > 0 ? formatCurrency(convert(num, "GBP"), displayCurrency) : "funds"}`}
             </button>
           </div>
         )}
@@ -208,6 +210,7 @@ function WithdrawSheet({
   goal: Goal; accounts: Account[]; onClose: () => void; onDone: (updated: Goal) => void;
 }) {
   const { t } = useLanguage();
+  const { convert, displayCurrency } = useCurrency();
   const [amount, setAmount]   = useState("");
   const [accId, setAccId]     = useState(accounts[0]?.id ?? "");
   const [loading, setLoading] = useState(false);
@@ -268,7 +271,7 @@ function WithdrawSheet({
               <CheckCircle2 size={32} className="text-green-500" />
             </div>
             <p className="text-lg font-bold text-[#222]">Withdrawal successful</p>
-            <p className="text-sm text-[#999] mt-1">{formatCurrency(num)} withdrawn from {goal.name}</p>
+            <p className="text-sm text-[#999] mt-1">{formatCurrency(convert(num, "GBP"), displayCurrency)} withdrawn from {goal.name}</p>
           </div>
         ) : (
           <div className="px-5 pt-3 pb-8 space-y-5">
@@ -278,7 +281,7 @@ function WithdrawSheet({
               <div>
                 <p className="text-sm font-bold text-[#222]">{goal.name}</p>
                 <p className="text-xs text-[#AAAAAA]">
-                  {formatCurrency(maxAmount)} available to withdraw
+                  {formatCurrency(convert(maxAmount, "GBP"), displayCurrency)} available to withdraw
                 </p>
               </div>
             </div>
@@ -289,7 +292,7 @@ function WithdrawSheet({
                 Withdraw amount
               </label>
               <div className="flex items-center border-2 border-[#E3E3E3] rounded-2xl px-4 h-14 focus-within:border-[#DB0011] transition-colors">
-                <span className="text-xl font-bold text-[#BBBBBB] mr-1">£</span>
+                <span className="text-xl font-bold text-[#BBBBBB] mr-1">{formatCurrency(0, displayCurrency).replace(/[0-9.,\s]/g, "").trim()}</span>
                 <input
                   type="number"
                   inputMode="decimal"
@@ -354,7 +357,7 @@ function WithdrawSheet({
 
             <button onClick={submit} disabled={!canSave}
               className="w-full py-4 rounded-2xl bg-[#DB0011] text-white font-bold text-sm hover:bg-[#b0000d] transition-colors disabled:opacity-40">
-              {loading ? "Processing…" : `Withdraw ${num > 0 ? formatCurrency(num) : "funds"}`}
+              {loading ? "Processing…" : `Withdraw ${num > 0 ? formatCurrency(convert(num, "GBP"), displayCurrency) : "funds"}`}
             </button>
           </div>
         )}
@@ -369,6 +372,7 @@ function AddGoalSheet({ onClose, onCreated }: {
   onClose: () => void; onCreated: (g: Goal) => void;
 }) {
   const { t } = useLanguage();
+  const { displayCurrency } = useCurrency();
   const [name, setName]         = useState("");
   const [emoji, setEmoji]       = useState("");
   const [target, setTarget]     = useState("");
@@ -449,7 +453,7 @@ function AddGoalSheet({ onClose, onCreated }: {
           <div>
             <label className="text-[11px] font-bold text-[#999] uppercase tracking-widest block mb-2">{t("goals.targetAmount")}</label>
             <div className="flex items-center border-2 border-[#E3E3E3] rounded-2xl px-4 h-12 focus-within:border-[#DB0011] transition-colors">
-              <span className="text-base font-bold text-[#BBBBBB] mr-1">£</span>
+              <span className="text-base font-bold text-[#BBBBBB] mr-1">{formatCurrency(0, displayCurrency).replace(/[0-9.,\s]/g, "").trim()}</span>
               <input type="number" placeholder="5,000" value={target} onChange={(e) => setTarget(e.target.value)}
                 className="flex-1 text-base font-bold text-[#222] outline-none bg-transparent placeholder:text-[#DDDDDD]" />
             </div>
@@ -486,6 +490,7 @@ function AddGoalSheet({ onClose, onCreated }: {
 
 function GoalCard({ goal, onContribute, onWithdraw }: { goal: Goal; onContribute: () => void; onWithdraw: () => void }) {
   const { t } = useLanguage();
+  const { convert, displayCurrency } = useCurrency();
   const current   = Number(goal.currentAmount);
   const target    = Number(goal.targetAmount);
   const pct       = Math.min((current / target) * 100, 100);
@@ -511,9 +516,9 @@ function GoalCard({ goal, onContribute, onWithdraw }: { goal: Goal; onContribute
             {done && <CheckCircle2 size={13} className="text-green-500 flex-shrink-0" />}
           </div>
           <p className="text-xs text-[#AAAAAA] mt-0.5">
-            <span className="font-semibold text-[#555]">{formatCurrency(current)}</span>
+            <span className="font-semibold text-[#555]">{formatCurrency(convert(current, "GBP"), displayCurrency)}</span>
             {" of "}
-            <span>{formatCurrency(target)}</span>
+            <span>{formatCurrency(convert(target, "GBP"), displayCurrency)}</span>
           </p>
           {goal.targetDate && !done && (
             <div className="flex items-center gap-1 mt-1">
@@ -554,7 +559,7 @@ function GoalCard({ goal, onContribute, onWithdraw }: { goal: Goal; onContribute
       {!done && (
         <div className="px-5 py-2.5 bg-[#FAFAFA] flex items-center justify-between">
           <p className="text-[11px] text-[#AAAAAA]">
-            <span className="font-semibold text-[#555]">{formatCurrency(remaining)}</span> {t("goals.stillToGo")}
+            <span className="font-semibold text-[#555]">{formatCurrency(convert(remaining, "GBP"), displayCurrency)}</span> {t("goals.stillToGo")}
           </p>
           <p className="text-[10px] text-[#CCCCCC]">
             {goal.status === "ACHIEVED" ? t("goals.achieved") : goal.status}
@@ -569,6 +574,7 @@ function GoalCard({ goal, onContribute, onWithdraw }: { goal: Goal; onContribute
 
 export default function GoalsPage() {
   const { t } = useLanguage();
+  const { convert, displayCurrency } = useCurrency();
   const router = useRouter();
   const [goals, setGoals]         = useState<Goal[]>([]);
   const [accounts, setAccounts]   = useState<Account[]>([]);
@@ -620,8 +626,8 @@ export default function GoalsPage() {
           <div className="flex items-end gap-6">
             <div>
               <p className="text-white/40 text-xs uppercase tracking-widest mb-1">{t("goals.totalSaved")}</p>
-              <p className="text-4xl font-bold">{formatCurrency(totalSaved)}</p>
-              <p className="text-white/40 text-xs mt-1">of {formatCurrency(totalTarget)} across {goals.length} goal{goals.length !== 1 ? "s" : ""}</p>
+              <p className="text-4xl font-bold">{formatCurrency(convert(totalSaved, "GBP"), displayCurrency)}</p>
+              <p className="text-white/40 text-xs mt-1">of {formatCurrency(convert(totalTarget, "GBP"), displayCurrency)} across {goals.length} goal{goals.length !== 1 ? "s" : ""}</p>
             </div>
             {achieved > 0 && (
               <div className="mb-1">

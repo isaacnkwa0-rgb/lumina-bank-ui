@@ -27,11 +27,13 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { TransactionItem } from "@/components/transactions/TransactionItem";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { useLanguage, type TranslationKey } from "@/lib/i18n";
+import { useCurrency } from "@/lib/currency-context";
 
 export default function CardDetailPage() {
   const params = useParams();
   const router = useRouter();
   const { t } = useLanguage();
+  const { convert, displayCurrency } = useCurrency();
   const id = params.id as string;
 
   const [card, setCard] = useState<Card | null>(null);
@@ -441,7 +443,7 @@ export default function CardDetailPage() {
                   />
                 ) : (
                   <p className="text-sm font-semibold text-[#333333]">
-                    {formatCurrency(card.spendingLimits[key], card.currency)}
+                    {formatCurrency(convert(card.spendingLimits[key], card.currency), displayCurrency)}
                   </p>
                 )}
               </div>

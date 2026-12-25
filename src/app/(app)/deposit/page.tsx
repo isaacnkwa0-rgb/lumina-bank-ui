@@ -19,6 +19,7 @@ import { formatCurrency } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { SkeletonBlock } from "@/components/ui/LoadingSpinner";
+import { useCurrency } from "@/lib/currency-context";
 
 // ── Exchange rate helpers ──────────────────────────────────────────────────────
 
@@ -192,6 +193,7 @@ function isColdStart(err: unknown): { yes: boolean; retryAfter: number } {
 // ── Bank Transfer Tab ──────────────────────────────────────────────────────────
 
 function BankTransferTab({ accounts, displayCurrency, rates }: { accounts: Account[]; displayCurrency: string; rates: Rate[] }) {
+  const { convert, displayCurrency: appDisplayCurrency } = useCurrency();
   const [bankDetails, setBankDetails] = useState<BankReceivingDetails | null>(null);
   const [depositRef, setDepositRef]   = useState("");
   const [submitting, setSubmitting]   = useState(false);
@@ -301,7 +303,7 @@ function BankTransferTab({ accounts, displayCurrency, rates }: { accounts: Accou
           Amount (GBP)
         </label>
         <div className="relative">
-          <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[13px] font-semibold text-[#AAAAAA]">£</span>
+          <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[13px] font-semibold text-[#AAAAAA]">{formatCurrency(0, appDisplayCurrency).replace(/[0-9.,\s]/g, "").trim()}</span>
           <Input
             {...register("amount")}
             type="number"
@@ -354,6 +356,7 @@ function BankTransferTab({ accounts, displayCurrency, rates }: { accounts: Accou
 // ── Crypto Tab ─────────────────────────────────────────────────────────────────
 
 function CryptoTab({ accounts, displayCurrency, rates }: { accounts: Account[]; displayCurrency: string; rates: Rate[] }) {
+  const { convert, displayCurrency: appDisplayCurrency } = useCurrency();
   const [walletInfo, setWalletInfo] = useState<{
     address: string; coin: string; network: string; coinAmount: string; amountGbp: number;
   } | null>(null);
@@ -442,7 +445,7 @@ function CryptoTab({ accounts, displayCurrency, rates }: { accounts: Account[]; 
           <DetailRow label="Coin"           value={walletInfo.coin} />
           <DetailRow label="Network"        value={walletInfo.network} />
           <DetailRow label="Amount to send" value={`${walletInfo.coinAmount} ${walletInfo.coin}`} />
-          <DetailRow label="GBP value"      value={`£${walletInfo.amountGbp.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} />
+          <DetailRow label="GBP value"      value={formatCurrency(convert(walletInfo.amountGbp, "GBP"), appDisplayCurrency)} />
         </div>
 
         {/* QR Code */}
@@ -521,7 +524,7 @@ function CryptoTab({ accounts, displayCurrency, rates }: { accounts: Account[]; 
           Amount (GBP)
         </label>
         <div className="relative">
-          <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[13px] font-semibold text-[#AAAAAA]">£</span>
+          <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[13px] font-semibold text-[#AAAAAA]">{formatCurrency(0, appDisplayCurrency).replace(/[0-9.,\s]/g, "").trim()}</span>
           <Input
             {...register("amountGbp")}
             type="number"
@@ -631,6 +634,7 @@ function PayPalButtonsWrapper({ accountId, amount, onSuccess, onError }: {
 }
 
 function PayPalTab({ accounts, displayCurrency, rates }: { accounts: Account[]; displayCurrency: string; rates: Rate[] }) {
+  const { convert, displayCurrency: appDisplayCurrency } = useCurrency();
   const [accountId, setAccountId] = useState(accounts[0]?.id ?? "");
   const [amount, setAmount] = useState("");
   const [step, setStep] = useState<"form" | "pay" | "done">("form");
@@ -659,7 +663,7 @@ function PayPalTab({ accounts, displayCurrency, rates }: { accounts: Account[]; 
           <div className="text-center">
             <p className="text-[17px] font-bold text-[#1a1a1a]">Payment successful</p>
             <p className="text-[13px] text-[#777] mt-1">
-              <span className="font-bold text-[#1a1a1a]">£{confirmedAmount.toLocaleString("en-GB", { minimumFractionDigits: 2 })}</span> has been added to your account
+              <span className="font-bold text-[#1a1a1a]">{formatCurrency(convert(confirmedAmount, "GBP"), appDisplayCurrency)}</span> has been added to your account
             </p>
           </div>
         </div>
@@ -682,7 +686,7 @@ function PayPalTab({ accounts, displayCurrency, rates }: { accounts: Account[]; 
         <div className="bg-[#F8F8F8] rounded-xl px-4 py-3 flex items-center justify-between">
           <div>
             <p className="text-[11px] text-[#888]">Depositing</p>
-            <p className="text-[20px] font-bold text-[#1a1a1a]">£{confirmedAmount.toLocaleString("en-GB", { minimumFractionDigits: 2 })}</p>
+            <p className="text-[20px] font-bold text-[#1a1a1a]">{formatCurrency(convert(confirmedAmount, "GBP"), appDisplayCurrency)}</p>
           </div>
           <div className="text-right">
             <p className="text-[11px] text-[#888]">To account</p>
@@ -733,7 +737,7 @@ function PayPalTab({ accounts, displayCurrency, rates }: { accounts: Account[]; 
       <div>
         <label className="block text-[11px] font-semibold text-[#555555] uppercase tracking-wider mb-1.5">Amount (GBP)</label>
         <div className="relative">
-          <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[13px] font-semibold text-[#AAAAAA]">£</span>
+          <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[13px] font-semibold text-[#AAAAAA]">{formatCurrency(0, appDisplayCurrency).replace(/[0-9.,\s]/g, "").trim()}</span>
           <Input
             type="number"
             min="0.01"
@@ -773,6 +777,7 @@ function PayPalTab({ accounts, displayCurrency, rates }: { accounts: Account[]; 
 // ── History ────────────────────────────────────────────────────────────────────
 
 function DepositHistory({ deposits, loading }: { deposits: Deposit[]; loading: boolean }) {
+  const { convert, displayCurrency } = useCurrency();
   if (loading) {
     return (
       <div className="space-y-2 mt-6">
@@ -809,7 +814,7 @@ function DepositHistory({ deposits, loading }: { deposits: Deposit[]; loading: b
             </div>
             <div className="flex flex-col items-end gap-1 flex-shrink-0">
               <span className="text-[14px] font-bold text-[#222222]">
-                £{Number(d.amount).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                {formatCurrency(convert(Number(d.amount), "GBP"), displayCurrency)}
               </span>
               <StatusBadge status={d.status} />
             </div>

@@ -20,6 +20,7 @@ import { formatCurrency } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { useLanguage } from "@/lib/i18n";
+import { useCurrency } from "@/lib/currency-context";
 
 type Tab = "own" | "domestic" | "international";
 
@@ -174,6 +175,7 @@ function BigAmountInput({
   error?: string;
 }) {
   const { t } = useLanguage();
+  const { displayCurrency } = useCurrency();
   return (
     <div className="bg-white border border-[#E3E3E3] rounded-sm px-5 py-5">
       <p className="text-xs font-semibold text-[#767676] uppercase tracking-wide text-center mb-4">
@@ -184,7 +186,7 @@ function BigAmountInput({
           error ? "border-[#DB0011]" : "border-[#E3E3E3]"
         }`}
       >
-        <span className="text-2xl font-light text-[#AAAAAA]">£</span>
+        <span className="text-2xl font-light text-[#AAAAAA]">{formatCurrency(0, displayCurrency).replace(/[0-9.,\s]/g, "").trim()}</span>
         <input
           type="number"
           step="0.01"
@@ -954,6 +956,7 @@ function InternationalForm({
   onError: (e: string) => void;
 }) {
   const { t } = useLanguage();
+  const { convert, displayCurrency } = useCurrency();
   const [pendingData, setPendingData] = useState<InternationalFormValues | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
   const [otpStep, setOtpStep] = useState<{ formData: InternationalFormValues; maskedEmail: string } | null>(null);
@@ -1178,9 +1181,9 @@ function InternationalForm({
           <div className="px-4 py-3 space-y-2.5">
             {[
               { id: "rate",           label: "Rate",                         value: `1 GBP = ${fxQuote.customerRate.toFixed(4)} ${fxQuote.toCurrency}` },
-              { id: "you-send",       label: "You send",                     value: formatCurrency(Number(amount), "GBP") },
+              { id: "you-send",       label: "You send",                     value: formatCurrency(convert(Number(amount), "GBP"), displayCurrency) },
               { id: "recipient-gets", label: t("transfer.recipientGets"),    value: `${fxQuote.convertedAmount.toFixed(2)} ${fxQuote.toCurrency}` },
-              { id: "fees",           label: "Fees",                         value: formatCurrency(fxQuote.fxFee, "GBP") },
+              { id: "fees",           label: "Fees",                         value: formatCurrency(convert(fxQuote.fxFee, "GBP"), displayCurrency) },
             ].map(({ id, label, value }) => (
               <div key={id} className="flex justify-between items-center">
                 <span className="text-xs text-[#767676]">{label}</span>

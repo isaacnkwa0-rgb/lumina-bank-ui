@@ -13,6 +13,7 @@ import {
 } from "@/lib/api";
 import { formatCurrency } from "@/lib/utils";
 import { SkeletonBlock } from "@/components/ui/LoadingSpinner";
+import { useCurrency } from "@/lib/currency-context";
 import {
   TrendingUp, TrendingDown, AlertCircle, Info,
   BarChart2, ShoppingBag, Star, ArrowUpRight, ArrowDownLeft,
@@ -43,6 +44,7 @@ function monthLabel(m: string) {
 function CashflowTooltip({ active, payload, label }: {
   active?: boolean; payload?: { name: string; value: number; fill: string }[]; label?: string;
 }) {
+  const { convert, displayCurrency } = useCurrency();
   if (!active || !payload?.length) return null;
   return (
     <div className="bg-[#1a1a2e] border border-white/10 rounded-xl px-3 py-2.5 shadow-xl text-white text-xs min-w-[130px]">
@@ -50,7 +52,7 @@ function CashflowTooltip({ active, payload, label }: {
       {payload.map((p) => (
         <div key={p.name} className="flex justify-between gap-4">
           <span className="text-white/70">{p.name}</span>
-          <span className="font-bold" style={{ color: p.fill }}>{formatCurrency(p.value)}</span>
+          <span className="font-bold" style={{ color: p.fill }}>{formatCurrency(convert(p.value, "GBP"), displayCurrency)}</span>
         </div>
       ))}
     </div>
@@ -127,6 +129,7 @@ function InsightCard({ insight }: { insight: Insight }) {
 
 export default function AnalyticsPage() {
   const { t } = useLanguage();
+  const { convert, displayCurrency } = useCurrency();
   const router = useRouter();
   const [cashflow, setCashflow]   = useState<CashflowData[]>([]);
   const [spending, setSpending]   = useState<SpendingCategory[]>([]);
@@ -189,7 +192,7 @@ export default function AnalyticsPage() {
           <div>
             <p className="text-white/40 text-xs uppercase tracking-widest mb-1">{t("analytics.subtitle")}</p>
             <p className={`text-4xl font-bold ${netSavings >= 0 ? "text-white" : "text-yellow-300"}`}>
-              {netSavings >= 0 ? "+" : ""}{formatCurrency(netSavings)}
+              {netSavings >= 0 ? "+" : ""}{formatCurrency(convert(netSavings, "GBP"), displayCurrency)}
             </p>
             <p className="text-white/40 text-xs mt-1">
               {savingsRate >= 0 ? "▲" : "▼"} {Math.abs(savingsRate).toFixed(1)}% savings rate
@@ -213,9 +216,9 @@ export default function AnalyticsPage() {
           ))
         ) : (
           <>
-            <StatCard label={t("analytics.income")}   value={fmtK(totalIncome)}   icon={ArrowDownLeft} iconColor="text-green-600" iconBg="bg-green-50" trend="up"      sub={`${cashflow.length}mo`} />
-            <StatCard label={t("analytics.expenses")} value={fmtK(totalExpenses)} icon={ArrowUpRight}  iconColor="text-[#DB0011]" iconBg="bg-red-50"   trend="down"    sub={`${cashflow.length}mo`} />
-            <StatCard label={t("analytics.saved")}    value={fmtK(netSavings)}    icon={Wallet}        iconColor="text-blue-600" iconBg="bg-blue-50"  trend="neutral" sub={`${savingsRate.toFixed(0)}%`} />
+            <StatCard label={t("analytics.income")}   value={formatCurrency(convert(totalIncome, "GBP"), displayCurrency)}   icon={ArrowDownLeft} iconColor="text-green-600" iconBg="bg-green-50" trend="up"      sub={`${cashflow.length}mo`} />
+            <StatCard label={t("analytics.expenses")} value={formatCurrency(convert(totalExpenses, "GBP"), displayCurrency)} icon={ArrowUpRight}  iconColor="text-[#DB0011]" iconBg="bg-red-50"   trend="down"    sub={`${cashflow.length}mo`} />
+            <StatCard label={t("analytics.saved")}    value={formatCurrency(convert(netSavings, "GBP"), displayCurrency)}    icon={Wallet}        iconColor="text-blue-600" iconBg="bg-blue-50"  trend="neutral" sub={`${savingsRate.toFixed(0)}%`} />
           </>
         )}
       </div>
@@ -262,7 +265,7 @@ export default function AnalyticsPage() {
                   <YAxis tick={{ fontSize: 10, fill: "#BBBBBB" }} axisLine={false} tickLine={false} tickFormatter={fmtK} />
                   <Tooltip
                     contentStyle={{ border: "1px solid #E8E8E8", borderRadius: 12, fontSize: 12, padding: "6px 12px" }}
-                    formatter={(v) => [formatCurrency(Number(v)), "Net"]}
+                    formatter={(v) => [formatCurrency(convert(Number(v), "GBP"), displayCurrency), "Net"]}
                   />
                   <Line
                     type="monotone" dataKey="net" strokeWidth={2.5}
@@ -304,7 +307,7 @@ export default function AnalyticsPage() {
                             ))}
                           </Pie>
                           <Tooltip
-                            formatter={(v) => formatCurrency(Number(v))}
+                            formatter={(v) => formatCurrency(convert(Number(v), "GBP"), displayCurrency)}
                             contentStyle={{ border: "1px solid #E8E8E8", borderRadius: 12, fontSize: 12 }}
                           />
                         </PieChart>
@@ -312,7 +315,7 @@ export default function AnalyticsPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-[10px] font-bold text-[#AAAAAA] uppercase tracking-widest mb-0.5">{t("analytics.totalSpent")}</p>
-                      <p className="text-2xl font-bold text-[#222]">{formatCurrency(totalSpend)}</p>
+                      <p className="text-2xl font-bold text-[#222]">{formatCurrency(convert(totalSpend, "GBP"), displayCurrency)}</p>
                       <p className="text-xs text-[#AAAAAA] mt-1">{spending.length} categories</p>
                     </div>
                   </div>
@@ -332,7 +335,7 @@ export default function AnalyticsPage() {
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="text-[10px] text-[#AAAAAA]">{cat.percentage.toFixed(0)}%</span>
-                          <span className="text-xs font-bold text-[#333]">{formatCurrency(cat.total)}</span>
+                          <span className="text-xs font-bold text-[#333]">{formatCurrency(convert(cat.total, "GBP"), displayCurrency)}</span>
                         </div>
                       </div>
                       <div className="h-1.5 bg-[#F5F5F5] rounded-full overflow-hidden">
@@ -388,7 +391,7 @@ export default function AnalyticsPage() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2">
                           <p className="text-xs font-bold text-[#333] truncate">{merchant.merchantName}</p>
-                          <p className="text-xs font-bold text-[#333] flex-shrink-0">{formatCurrency(merchant.total)}</p>
+                          <p className="text-xs font-bold text-[#333] flex-shrink-0">{formatCurrency(convert(merchant.total, "GBP"), displayCurrency)}</p>
                         </div>
                         <p className="text-[10px] text-[#AAAAAA]">{merchant.count} transaction{merchant.count !== 1 ? "s" : ""}</p>
                       </div>
@@ -441,7 +444,7 @@ export default function AnalyticsPage() {
               <p className="text-sm font-bold text-[#222] capitalize">
                 {(spending[0]?.category ?? "Other").toLowerCase().replace(/_/g, " ")}
               </p>
-              <p className="text-xs text-[#AAAAAA] mt-0.5">{formatCurrency(spending[0]?.total ?? 0)}</p>
+              <p className="text-xs text-[#AAAAAA] mt-0.5">{formatCurrency(convert(spending[0]?.total ?? 0, "GBP"), displayCurrency)}</p>
             </div>
             <div className="bg-white rounded-2xl border border-[#EFEFEF] shadow-sm p-4">
               <div className="flex items-center gap-2 mb-2">
@@ -449,7 +452,7 @@ export default function AnalyticsPage() {
                 <p className="text-[10px] font-bold text-[#AAAAAA] uppercase tracking-widest">{t("analytics.avgMonthly")}</p>
               </div>
               <p className="text-sm font-bold text-[#222]">
-                {formatCurrency(cashflow.length ? totalExpenses / cashflow.length : 0)}
+                {formatCurrency(convert(cashflow.length ? totalExpenses / cashflow.length : 0, "GBP"), displayCurrency)}
               </p>
               <p className="text-xs text-[#AAAAAA] mt-0.5">{t("analytics.perMonth")}</p>
             </div>

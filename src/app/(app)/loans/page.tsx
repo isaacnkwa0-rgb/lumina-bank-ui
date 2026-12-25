@@ -6,6 +6,7 @@ import { loansApi, type Loan, type LoanEligibility, type AmortizationEntry } fro
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { SkeletonBlock } from "@/components/ui/LoadingSpinner";
 import { useLanguage, type TranslationKey } from "@/lib/i18n";
+import { useCurrency } from "@/lib/currency-context";
 import {
   Calendar, ChevronDown, ChevronUp, CheckCircle2,
   Clock, AlertCircle, Banknote, Percent, CreditCard,
@@ -53,6 +54,7 @@ const LOAN_TYPE_ICONS: Record<string, string> = {
 
 function RepayModal({ loan, onClose, onSuccess }: { loan: Loan; onClose: () => void; onSuccess: () => void }) {
   const { t } = useLanguage();
+  const { convert, displayCurrency } = useCurrency();
   const [amount, setAmount] = useState(String(Number(loan.monthlyPayment).toFixed(2)));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -85,13 +87,13 @@ function RepayModal({ loan, onClose, onSuccess }: { loan: Loan; onClose: () => v
           <div className="text-center py-4">
             <CheckCircle2 size={40} className="text-green-500 mx-auto mb-3" />
             <p className="font-bold text-[#333]">Payment successful!</p>
-            <p className="text-sm text-[#767676]">{formatCurrency(parseFloat(amount))} applied to your loan.</p>
+            <p className="text-sm text-[#767676]">{formatCurrency(convert(parseFloat(amount), "GBP"), displayCurrency)} applied to your loan.</p>
           </div>
         ) : (
           <form onSubmit={handleRepay} className="space-y-4">
             <div className="bg-[#F8F8F8] rounded-xl p-3 flex justify-between text-sm">
               <span className="text-[#767676]">{t("loans.outstandingBalance")}</span>
-              <span className="font-bold text-[#333]">{formatCurrency(Number(loan.outstandingBalance))}</span>
+              <span className="font-bold text-[#333]">{formatCurrency(convert(Number(loan.outstandingBalance), "GBP"), displayCurrency)}</span>
             </div>
             <div>
               <label className="block text-xs font-bold text-[#555] uppercase tracking-wide mb-1.5">Payment amount (£)</label>
@@ -101,7 +103,7 @@ function RepayModal({ loan, onClose, onSuccess }: { loan: Loan; onClose: () => v
                 {[Number(loan.monthlyPayment), Number(loan.outstandingBalance)].map((v) => (
                   <button key={v} type="button" onClick={() => setAmount(v.toFixed(2))}
                     className="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-[#F5F5F5] text-[#555] hover:bg-[#EBEBEB] transition-colors">
-                    {v === Number(loan.monthlyPayment) ? t("loans.monthlyPayment") : t("loans.fullSettlement")} ({formatCurrency(v)})
+                    {v === Number(loan.monthlyPayment) ? t("loans.monthlyPayment") : t("loans.fullSettlement")} ({formatCurrency(convert(v, "GBP"), displayCurrency)})
                   </button>
                 ))}
               </div>
@@ -109,7 +111,7 @@ function RepayModal({ loan, onClose, onSuccess }: { loan: Loan; onClose: () => v
             {error && <p className="text-sm text-[#DB0011]">{error}</p>}
             <button type="submit" disabled={loading}
               className="w-full py-3.5 rounded-xl bg-[#DB0011] text-white font-bold text-sm hover:bg-[#b0000d] disabled:opacity-50 transition-colors">
-              {loading ? t("loans.processing") : `${t("loans.pay")} ${formatCurrency(parseFloat(amount) || 0)}`}
+              {loading ? t("loans.processing") : `${t("loans.pay")} ${formatCurrency(convert(parseFloat(amount) || 0, "GBP"), displayCurrency)}`}
             </button>
           </form>
         )}
@@ -120,6 +122,7 @@ function RepayModal({ loan, onClose, onSuccess }: { loan: Loan; onClose: () => v
 
 function AcknowledgedBanner({ loan }: { loan: Loan }) {
   const router = useRouter();
+  const { convert, displayCurrency } = useCurrency();
   const isUnderReview = loan.status === "UNDER_REVIEW";
   return (
     <div className="bg-white rounded-2xl border-2 border-blue-200 shadow-sm overflow-hidden">
@@ -135,7 +138,7 @@ function AcknowledgedBanner({ loan }: { loan: Loan }) {
                 <span className="text-[10px] font-mono text-[#999]">{loan.referenceNumber}</span>
               )}
             </div>
-            <p className="text-base font-bold text-[#333]">{formatCurrency(Number(loan.principalAmount))}</p>
+            <p className="text-base font-bold text-[#333]">{formatCurrency(convert(Number(loan.principalAmount), "GBP"), displayCurrency)}</p>
             <p className={`text-xs font-semibold mt-0.5 ${isUnderReview ? "text-purple-600" : "text-blue-600"}`}>
               {isUnderReview ? "Under Review — We're assessing your application" : "Action Required — Complete your application"}
             </p>
@@ -180,6 +183,7 @@ function AcknowledgedBanner({ loan }: { loan: Loan }) {
 
 function LoanCard({ loan, onRefresh }: { loan: Loan; onRefresh: () => void }) {
   const { t } = useLanguage();
+  const { convert, displayCurrency } = useCurrency();
   const [expanded, setExpanded] = useState(false);
   const [showSchedule, setShowSchedule] = useState(false);
   const [schedule, setSchedule] = useState<AmortizationEntry[]>([]);
@@ -219,7 +223,7 @@ function LoanCard({ loan, onRefresh }: { loan: Loan; onRefresh: () => void }) {
               </p>
             </div>
             <p className="text-3xl font-bold leading-none">
-              {formatCurrency(outstanding)}
+              {formatCurrency(convert(outstanding, "GBP"), displayCurrency)}
             </p>
             <p className="text-white/40 text-xs mt-1">{t("loans.outstandingBalance")}</p>
           </div>
@@ -234,7 +238,7 @@ function LoanCard({ loan, onRefresh }: { loan: Loan; onRefresh: () => void }) {
         <div>
           <div className="flex justify-between text-[11px] text-white/50 mb-1.5">
             <span>{progress.toFixed(0)}% repaid</span>
-            <span>{formatCurrency(paid)} of {formatCurrency(principal)}</span>
+            <span>{formatCurrency(convert(paid, "GBP"), displayCurrency)} of {formatCurrency(convert(principal, "GBP"), displayCurrency)}</span>
           </div>
           <div className="h-2 bg-white/10 rounded-full overflow-hidden">
             <div
@@ -249,7 +253,7 @@ function LoanCard({ loan, onRefresh }: { loan: Loan; onRefresh: () => void }) {
       <div className="grid grid-cols-3 divide-x divide-[#F0F0F0] border-b border-[#F0F0F0]">
         {[
           { icon: Percent,     label: t("loans.apr"),     value: `${rate.toFixed(1)}%`                         },
-          { icon: Banknote,    label: t("loans.monthly"), value: formatCurrency(Number(loan.monthlyPayment))   },
+          { icon: Banknote,    label: t("loans.monthly"), value: formatCurrency(convert(Number(loan.monthlyPayment), "GBP"), displayCurrency) },
           { icon: Calendar,    label: t("loans.term"),    value: `${loan.termMonths}mo`                        },
         ].map(({ icon: Icon, label, value }) => (
           <div key={label} className="flex flex-col items-center py-3.5 px-2">
@@ -273,7 +277,7 @@ function LoanCard({ loan, onRefresh }: { loan: Loan; onRefresh: () => void }) {
         </div>
         <div className="text-right">
           <p className="text-[11px] text-[#AAAAAA]">{t("loans.amountDue")}</p>
-          <p className="text-base font-bold text-[#DB0011]">{formatCurrency(Number(loan.nextPaymentAmount))}</p>
+          <p className="text-base font-bold text-[#DB0011]">{formatCurrency(convert(Number(loan.nextPaymentAmount), "GBP"), displayCurrency)}</p>
         </div>
       </div>
 
@@ -309,8 +313,8 @@ function LoanCard({ loan, onRefresh }: { loan: Loan; onRefresh: () => void }) {
                   <span className="text-[11px] font-bold text-[#AAAAAA] w-6 flex-shrink-0">#{entry.paymentNumber}</span>
                   <span className="text-[11px] text-[#555] flex-1">{new Date(entry.dueDate).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</span>
                   <div className="text-right">
-                    <p className="text-xs font-bold text-[#333]">{formatCurrency(entry.payment)}</p>
-                    <p className="text-[10px] text-[#AAAAAA]">{formatCurrency(entry.balance)} left</p>
+                    <p className="text-xs font-bold text-[#333]">{formatCurrency(convert(entry.payment, "GBP"), displayCurrency)}</p>
+                    <p className="text-[10px] text-[#AAAAAA]">{formatCurrency(convert(entry.balance, "GBP"), displayCurrency)} left</p>
                   </div>
                 </div>
               );
@@ -346,7 +350,7 @@ function LoanCard({ loan, onRefresh }: { loan: Loan; onRefresh: () => void }) {
                     </div>
                     <div className="flex items-center gap-3">
                       <span className={`text-[10px] font-semibold uppercase ${psc.color}`}>{PAYMENT_STATUS_KEYS[payment.status.toUpperCase()] ? t(PAYMENT_STATUS_KEYS[payment.status.toUpperCase()]) : payment.status}</span>
-                      <p className="text-xs font-bold text-[#333]">{formatCurrency(Number(payment.amount))}</p>
+                      <p className="text-xs font-bold text-[#333]">{formatCurrency(convert(Number(payment.amount), "GBP"), displayCurrency)}</p>
                     </div>
                   </div>
                 );
@@ -366,6 +370,7 @@ function LoanCard({ loan, onRefresh }: { loan: Loan; onRefresh: () => void }) {
 function ApplyCTA({ eligibility }: { eligibility: LoanEligibility | null }) {
   const router = useRouter();
   const { t } = useLanguage();
+  const { convert, displayCurrency } = useCurrency();
   const personalMax = eligibility?.eligibility?.PERSONAL ?? 0;
   const personalRate = eligibility?.annualRates?.PERSONAL;
   const hasEligibility = personalMax > 0;
@@ -378,7 +383,7 @@ function ApplyCTA({ eligibility }: { eligibility: LoanEligibility | null }) {
             <p className="text-xs font-bold uppercase tracking-widest text-white/50 mb-1">{t("loans.needLoan")}</p>
             <p className="text-xl font-bold">
               {hasEligibility
-                ? `Up to ${formatCurrency(personalMax)}`
+                ? `Up to ${formatCurrency(convert(personalMax, "GBP"), displayCurrency)}`
                 : t("loans.applyLoan")}
             </p>
             {hasEligibility && personalRate && (
@@ -420,6 +425,7 @@ function ApplyCTA({ eligibility }: { eligibility: LoanEligibility | null }) {
 
 export default function LoansPage() {
   const { t } = useLanguage();
+  const { convert, displayCurrency } = useCurrency();
   const router = useRouter();
   const [loans, setLoans]             = useState<Loan[]>([]);
   const [eligibility, setEligibility] = useState<LoanEligibility | null>(null);
@@ -460,7 +466,7 @@ export default function LoansPage() {
         {!loading && loans.length > 0 && (
           <div>
             <p className="text-white/50 text-xs uppercase tracking-widest mb-1">{t("loans.totalOutstanding")}</p>
-            <p className="text-4xl font-bold">{formatCurrency(totalOutstanding)}</p>
+            <p className="text-4xl font-bold">{formatCurrency(convert(totalOutstanding, "GBP"), displayCurrency)}</p>
             <p className="text-white/40 text-xs mt-1">
               {loans.length} active loan{loans.length !== 1 ? "s" : ""}
             </p>
@@ -494,7 +500,7 @@ export default function LoansPage() {
                         <Clock size={16} className="text-amber-500" />
                       </div>
                       <div>
-                        <p className="text-sm font-bold text-[#333]">{loan.type} Loan · {formatCurrency(Number(loan.principalAmount))}</p>
+                        <p className="text-sm font-bold text-[#333]">{loan.type} Loan · {formatCurrency(convert(Number(loan.principalAmount), "GBP"), displayCurrency)}</p>
                         {loan.referenceNumber && <p className="text-[10px] font-mono text-[#999]">{loan.referenceNumber}</p>}
                       </div>
                       <span className="ml-auto text-xs font-semibold text-amber-600 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">Pending Review</span>
@@ -518,7 +524,7 @@ export default function LoansPage() {
             <div>
               <p className="text-[10px] text-[#AAAAAA] uppercase tracking-wide">{t("loans.totalMonthly")}</p>
               <p className="text-sm font-bold text-[#333]">
-                {formatCurrency(loans.reduce((s, l) => s + Number(l.monthlyPayment), 0))}
+                {formatCurrency(convert(loans.reduce((s, l) => s + Number(l.monthlyPayment), 0), "GBP"), displayCurrency)}
               </p>
             </div>
           </div>

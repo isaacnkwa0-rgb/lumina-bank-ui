@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Monitor, CreditCard, ChevronRight, Wifi, SnowflakeIcon, Plus, X } from "lucide-react";
 import { cardsApi, accountsApi, type Card, type CardControls, type Account } from "@/lib/api";
 import { formatCurrency } from "@/lib/utils";
+import { useCurrency } from "@/lib/currency-context";
 
 // ── Card face visual ──────────────────────────────────────────────────────────
 function CardFace({ card, mini = false }: { card?: Card | null; mini?: boolean }) {
@@ -347,6 +348,7 @@ function CardManagement({
   freezeLoading: boolean;
   actionError: string;
 }) {
+  const { convert, displayCurrency } = useCurrency();
   const isFrozen = card.status === "FROZEN";
   const isBlocked = card.status === "BLOCKED";
 
@@ -391,7 +393,7 @@ function CardManagement({
           ].map(({ label, value }) => (
             <div key={label} className="bg-[#F8F8F8] rounded-xl p-3 text-center">
               <p className="text-[11px] text-[#AAAAAA] mb-1">{label}</p>
-              <p className="text-[13px] font-bold text-[#1A1A1A]">{formatCurrency(value)}</p>
+              <p className="text-[13px] font-bold text-[#1A1A1A]">{formatCurrency(convert(value, card.currency), displayCurrency)}</p>
             </div>
           ))}
         </div>
