@@ -281,7 +281,7 @@ export default function DashboardPage() {
                   </div>
                   <div className="flex items-center gap-0.5 flex-shrink-0">
                     <span className="text-[13px] font-bold text-[#1A1A1A]">
-                      {formatCurrency(Number(acc.balance), acc.currency)}
+                      {formatCurrency(convert(Number(acc.balance), acc.currency), displayCurrency)}
                     </span>
                     <ChevronRight size={14} className="text-[#CCCCCC]" />
                   </div>
