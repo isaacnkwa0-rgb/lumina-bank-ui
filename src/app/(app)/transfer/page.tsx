@@ -455,7 +455,7 @@ function OwnAccountsForm({
   const fromAccountId = watch("fromAccountId") ?? "";
   const toAccountId = watch("toAccountId") ?? "";
   const fromAccount = accounts.find((a) => a.id === fromAccountId);
-  const fromCurrency = fromAccount?.currency ?? "GBP";
+  const fromCurrency = fromAccount?.currency;
   const [otpStep, setOtpStep] = useState<{ formData: OwnForm; maskedEmail: string } | null>(null);
   const [otpLoading, setOtpLoading] = useState(false);
   const [otpWarmingUp, setOtpWarmingUp] = useState(false);
@@ -621,7 +621,7 @@ function DomesticForm({
   const toBankCode = watch("toBankCode") ?? "";
   const toAccountNumber = watch("toAccountNumber") ?? "";
   const fromAccount = accounts.find((a) => a.id === fromAccountId);
-  const fromCurrency = fromAccount?.currency ?? "GBP";
+  const fromCurrency = fromAccount?.currency;
 
   // Pre-fill from beneficiary query params
   useEffect(() => {
@@ -754,7 +754,7 @@ function DomesticForm({
     {pendingData && (
       <ConfirmModal
         amount={Number(pendingData.amount)}
-        currency={fromCurrency}
+        currency={fromCurrency ?? "GBP"}
         recipient={pendingData.toAccountName}
         onConfirm={() => requestOtp(pendingData)}
         onCancel={() => setPendingData(null)}
@@ -1003,7 +1003,7 @@ function InternationalForm({
   const toCurrency = watch("toCurrency");
   const amount = watch("amount");
   const fromAccount = accounts.find((a) => a.id === fromAccountId);
-  const fromCurrency = fromAccount?.currency ?? "GBP";
+  const fromCurrency = fromAccount?.currency;
 
   useEffect(() => {
     const currency = COUNTRY_CURRENCY[toCountry ?? ""];
@@ -1016,12 +1016,12 @@ function InternationalForm({
   }, [toCurrency, setValue]);
 
   async function getQuote() {
-    if (!toCurrency || !amount || isNaN(Number(amount))) return;
+    if (!fromCurrency || !toCurrency || !amount || isNaN(Number(amount))) return;
     setLoadingQuote(true);
     setFxQuote(null);
     try {
       const res = await transfersApi.quote({
-        fromCurrency,
+        fromCurrency: fromCurrency!,
         toCurrency,
         amount: Number(amount),
       });
@@ -1114,7 +1114,7 @@ function InternationalForm({
     {pendingData && (
       <ConfirmModal
         amount={Number(pendingData.amount)}
-        currency={fromCurrency}
+        currency={fromCurrency ?? "GBP"}
         recipient={pendingData.toAccountName}
         onConfirm={() => requestOtp(pendingData)}
         onCancel={() => setPendingData(null)}
@@ -1193,7 +1193,7 @@ function InternationalForm({
       <BigAmountInput registerProps={register("amount")} error={errors.amount?.message} currency={fromCurrency} />
 
       {/* FX quote button */}
-      {toCurrency && toCurrency !== fromCurrency && (
+      {fromAccount && toCurrency && toCurrency !== fromCurrency && (
         <button
           type="button"
           onClick={getQuote}
@@ -1215,10 +1215,10 @@ function InternationalForm({
           </div>
           <div className="px-4 py-3 space-y-2.5">
             {[
-              { id: "rate",           label: "Rate",                         value: `1 ${fromCurrency} = ${fxQuote.customerRate.toFixed(4)} ${fxQuote.toCurrency}` },
-              { id: "you-send",       label: "You send",                     value: formatCurrency(convert(Number(amount), fromCurrency), displayCurrency) },
+              { id: "rate",           label: "Rate",                         value: `1 ${fromCurrency!} = ${fxQuote.customerRate.toFixed(4)} ${fxQuote.toCurrency}` },
+              { id: "you-send",       label: "You send",                     value: formatCurrency(convert(Number(amount), fromCurrency!), displayCurrency) },
               { id: "recipient-gets", label: t("transfer.recipientGets"),    value: `${fxQuote.convertedAmount.toFixed(2)} ${fxQuote.toCurrency}` },
-              { id: "fees",           label: "Fees",                         value: formatCurrency(convert(fxQuote.fxFee, fromCurrency), displayCurrency) },
+              { id: "fees",           label: "Fees",                         value: formatCurrency(convert(fxQuote.fxFee, fromCurrency!), displayCurrency) },
             ].map(({ id, label, value }) => (
               <div key={id} className="flex justify-between items-center">
                 <span className="text-xs text-[#767676]">{label}</span>
