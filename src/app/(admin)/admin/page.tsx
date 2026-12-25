@@ -54,7 +54,7 @@ const CURRENCIES = ["GBP", "USD", "EUR", "CHF", "JPY", "AED", "CAD", "AUD", "PLN
 
 function statusColor(status: string) {
   const s = status?.toUpperCase();
-  if (["COMPLETED","ACTIVE","RESOLVED","VERIFIED","ACCEPTED","UNBLOCKED","SUCCEEDED"].includes(s)) return "text-green-700 bg-green-100";
+  if (["COMPLETED","APPROVED","ACTIVE","RESOLVED","VERIFIED","ACCEPTED","UNBLOCKED","SUCCEEDED"].includes(s)) return "text-green-700 bg-green-100";
   if (["PENDING","OPEN","UNDER_REVIEW","REQUESTED","QUOTED"].includes(s)) return "text-amber-700 bg-amber-100";
   if (["FAILED","REJECTED","SUSPENDED","BLOCKED","DECLINED","CANCELLED"].includes(s)) return "text-red-700 bg-red-100";
   if (["FROZEN"].includes(s)) return "text-blue-700 bg-blue-100";
@@ -204,7 +204,7 @@ function TransfersTab() {
                   <ActButton label="Reject" variant="reject" onClick={() => reject(t.id)} loading={actionId === t.id} />
                 </div>
               )}
-              {t.status === "COMPLETED" && (
+              {(t.status === "COMPLETED" || t.status === "APPROVED") && (
                 <div className="flex gap-2 mt-3">
                   <ActButton label="Reverse" variant="reject" onClick={() => reverse(t.id)} loading={actionId === t.id} />
                   <ActButton label="Revert to Pending" variant="neutral" onClick={() => revertToPending(t.id)} loading={actionId === t.id} />
