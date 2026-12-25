@@ -277,7 +277,7 @@ export default function DashboardPage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-[13px] font-semibold text-[#1A1A1A]">{accLabel}</p>
-                    <p className="text-[11px] text-[#BBBBBB] mt-0.5">•••• {acc.accountNumber.slice(-4)} · {acc.currency}</p>
+                    <p className="text-[11px] text-[#BBBBBB] mt-0.5">•••• {acc.accountNumber.slice(-4)} · {displayCurrency}</p>
                   </div>
                   <div className="flex items-center gap-0.5 flex-shrink-0">
                     <span className="text-[13px] font-bold text-[#1A1A1A]">
