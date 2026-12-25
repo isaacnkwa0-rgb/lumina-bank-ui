@@ -1035,7 +1035,7 @@ export interface KycStatus {
 export interface Transfer {
   id: string;
   type: 'INTERNAL' | 'DOMESTIC' | 'INTERNATIONAL' | 'SCHEDULED';
-  status: 'PENDING' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
+  status: 'PENDING' | 'PROCESSING' | 'APPROVED' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
   amount: string;
   currency: string;
   description: string;
