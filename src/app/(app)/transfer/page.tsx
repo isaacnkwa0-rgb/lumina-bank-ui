@@ -89,7 +89,7 @@ const domesticSchema = z.object({
 const internationalSchema = z.object({
   fromAccountId: z.string().min(1, "Select a source account"),
   toAccountNumber: z.string().min(4, "Enter account number"),
-  swiftCode: z.string().min(8, "Enter a valid SWIFT/BIC"),
+  swiftCode: z.string().min(8, "Enter a valid routing number"),
   toBankName: z.string().min(2, "Enter bank name"),
   toAccountName: z.string().min(2, "Enter recipient name"),
   toCountry: z.string().length(2, "Select a country"),
