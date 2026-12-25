@@ -25,12 +25,13 @@ function isColdStart(err: unknown): { yes: boolean; retryAfter: number } {
       status?: number;
       data?: { error?: { code?: string; retryAfter?: number } };
     };
+    code?: string;
   };
+  // No response = network error (server not up yet) — treat as cold start
+  if (!e.response) return { yes: true, retryAfter: 5 };
   const code = e.response?.data?.error?.code;
   const status = e.response?.status;
-  const yes =
-    code === "SYS_WARMING" ||
-    status === 503;
+  const yes = code === "SYS_WARMING" || status === 503;
   const retryAfter = e.response?.data?.error?.retryAfter ?? 10;
   return { yes, retryAfter };
 }
@@ -75,8 +76,9 @@ export default function LoginPage() {
 
         setWarmingUp(false);
         const e = err as { response?: { data?: { message?: string } } };
-        const message =
-          e.response?.data?.message ?? t("auth.login.invalidCredentials");
+        const message = e.response
+          ? e.response.data?.message ?? t("auth.login.invalidCredentials")
+          : "Connection error. Please check your network and try again.";
         setApiError(message);
         return;
       }
