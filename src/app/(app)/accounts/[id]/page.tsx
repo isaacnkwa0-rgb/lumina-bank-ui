@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { ChevronLeft, Search, Filter, Copy, Check, Download, Star } from "lucide-react";
 import { accountsApi, transactionsApi, type Account, type Transaction } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n";
+import { useCurrency } from "@/lib/currency-context";
 import { formatCurrency, maskAccountNumber, formatDate } from "@/lib/utils";
 import { TransactionItem } from "@/components/transactions/TransactionItem";
 import { Badge } from "@/components/ui/Badge";
@@ -19,6 +20,7 @@ export default function AccountDetailPage() {
   const params = useParams();
   const router = useRouter();
   const { t } = useLanguage();
+  const { convert, displayCurrency } = useCurrency();
   const id = params.id as string;
 
   const [account, setAccount] = useState<Account | null>(null);
@@ -286,10 +288,10 @@ export default function AccountDetailPage() {
               </div>
             </div>
             <p className="text-3xl font-bold">
-              {formatCurrency(Number(account.balance), account.currency)}
+              {formatCurrency(convert(Number(account.balance), account.currency), displayCurrency)}
             </p>
             <p className="text-xs opacity-70 mt-1">
-              {t("accountCard.available")} {formatCurrency(Number(account.availableBalance), account.currency)}
+              {t("accountCard.available")} {formatCurrency(convert(Number(account.availableBalance), account.currency), displayCurrency)}
             </p>
           </div>
         )}

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { type Transaction } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n";
+import { useCurrency } from "@/lib/currency-context";
 import { formatCurrency, formatRelativeDate } from "@/lib/utils";
 import {
   ShoppingBag, Coffee, Utensils, Car, Home, Zap, Heart,
@@ -49,6 +50,7 @@ function getCategoryConfig(category: string) {
 
 export function TransactionItem({ transaction, showDate = false }: TransactionItemProps) {
   const { t } = useLanguage();
+  const { convert, displayCurrency } = useCurrency();
   const { icon: Icon, color, bg } = getCategoryConfig(transaction.category);
   const isDebit = transaction.type === "DEBIT";
 
@@ -87,10 +89,10 @@ export function TransactionItem({ transaction, showDate = false }: TransactionIt
       <div className="flex-shrink-0 text-right">
         <p className={`text-sm font-bold ${isDebit ? "text-[#DB0011]" : "text-green-600"}`}>
           {isDebit ? "−" : "+"}
-          {formatCurrency(Number(transaction.amount), transaction.currency)}
+          {formatCurrency(convert(Number(transaction.amount), transaction.currency), displayCurrency)}
         </p>
         <p className="text-[10px] text-[#BBBBBB] mt-0.5">
-          {t("txItem.bal")} {formatCurrency(Number(transaction.balanceAfter), transaction.currency)}
+          {t("txItem.bal")} {formatCurrency(convert(Number(transaction.balanceAfter), transaction.currency), displayCurrency)}
         </p>
       </div>
     </Link>

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { accountsApi, type Account } from "@/lib/api";
 import { formatCurrency } from "@/lib/utils";
+import { useCurrency } from "@/lib/currency-context";
 import {
   Plus, X, ChevronRight, ChevronDown,
   Landmark, PiggyBank, TrendingUp, Briefcase, Star, Banknote,
@@ -49,6 +50,7 @@ function SkRow() {
 }
 
 export default function AccountsPage() {
+  const { convert, displayCurrency } = useCurrency();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -156,7 +158,7 @@ export default function AccountsPage() {
                   </div>
                   <div className="flex items-center gap-1 flex-shrink-0">
                     <span className="text-[13px] font-bold text-[#1A1A1A]">
-                      {formatCurrency(Number(acc.balance), acc.currency)}
+                      {formatCurrency(convert(Number(acc.balance), acc.currency), displayCurrency)}
                     </span>
                     <ChevronRight size={14} className="text-[#CCCCCC]" />
                   </div>

@@ -14,6 +14,7 @@ import { transactionsApi, type Transaction } from "@/lib/api";
 import { downloadReceiptPdf, shareReceiptPdf } from "@/lib/buildReceiptPdf";
 import { formatCurrency, formatDate, formatTime } from "@/lib/utils";
 import { useLanguage, type TranslationKey } from "@/lib/i18n";
+import { useCurrency } from "@/lib/currency-context";
 
 const categoryConfig: Record<string, { icon: React.ElementType; color: string; bg: string; labelKey: TranslationKey; labelEn: string }> = {
   SHOPPING:      { icon: ShoppingBag,    color: "text-purple-600",  bg: "bg-purple-100",  labelKey: "tx.catShopping",      labelEn: "Shopping"       },
@@ -152,6 +153,7 @@ export default function TransactionDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { t } = useLanguage();
+  const { convert, displayCurrency } = useCurrency();
   const [tx, setTx] = useState<Transaction | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -245,7 +247,7 @@ export default function TransactionDetailPage() {
 
           {/* Amount */}
           <p className="text-4xl font-bold tracking-tight mb-1">
-            {isDebit ? "−" : "+"}{formatCurrency(amount, tx.currency)}
+            {isDebit ? "−" : "+"}{formatCurrency(convert(amount, tx.currency), displayCurrency)}
           </p>
 
           {/* Merchant/description */}
@@ -298,12 +300,12 @@ export default function TransactionDetailPage() {
 
         {/* Balance impact */}
         <SectionCard title={t("tx.accountImpact")}>
-          <DetailRow label={t("tx.balanceBefore")} value={formatCurrency(balanceBefore, tx.currency)} />
-          <DetailRow label={t("tx.balanceAfter")} value={formatCurrency(balanceAfter, tx.currency)} />
+          <DetailRow label={t("tx.balanceBefore")} value={formatCurrency(convert(balanceBefore, tx.currency), displayCurrency)} />
+          <DetailRow label={t("tx.balanceAfter")} value={formatCurrency(convert(balanceAfter, tx.currency), displayCurrency)} />
           <div className="flex items-center justify-between py-3.5">
             <p className="text-xs text-[#AAAAAA] font-medium">{t("tx.change")}</p>
             <p className={`text-sm font-bold ${isDebit ? "text-[#DB0011]" : "text-green-600"}`}>
-              {isDebit ? "−" : "+"}{formatCurrency(amount, tx.currency)}
+              {isDebit ? "−" : "+"}{formatCurrency(convert(amount, tx.currency), displayCurrency)}
             </p>
           </div>
         </SectionCard>
