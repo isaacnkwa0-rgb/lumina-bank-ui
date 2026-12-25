@@ -337,7 +337,7 @@ export default function DashboardPage() {
                     {tx.type === "CREDIT" ? "+" : "−"}{formatCurrency(convert(Number(tx.amount), tx.currency), displayCurrency)}
                   </p>
                   <p className="text-[10px] text-[#BBBBBB] mt-0.5">
-                    Bal. {formatCurrency(Number(tx.balanceAfter), tx.currency)}
+                    Bal. {formatCurrency(convert(Number(tx.balanceAfter), tx.currency), displayCurrency)}
                   </p>
                 </div>
               </Link>
@@ -365,7 +365,7 @@ export default function DashboardPage() {
                       <div className="flex items-center justify-between mb-2">
                         <span className="text-[13px] font-medium text-[#1A1A1A]">{goal.emoji} {goal.name}</span>
                         <span className="text-[11px] text-[#BBBBBB]">
-                          {formatCurrency(Number(goal.currentAmount))} / {formatCurrency(Number(goal.targetAmount))}
+                          {formatCurrency(convert(Number(goal.currentAmount), "GBP"), displayCurrency)} / {formatCurrency(convert(Number(goal.targetAmount), "GBP"), displayCurrency)}
                         </span>
                       </div>
                       <div className="h-2 bg-[#F0F0F0] rounded-full overflow-hidden">
