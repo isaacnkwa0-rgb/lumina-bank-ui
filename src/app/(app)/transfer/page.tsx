@@ -170,12 +170,17 @@ function AccountCardPicker({
 function BigAmountInput({
   registerProps,
   error,
+  currency,
 }: {
   registerProps: UseFormRegisterReturn;
   error?: string;
+  currency?: string;
 }) {
   const { t } = useLanguage();
   const { displayCurrency } = useCurrency();
+  const activeCurrency = currency ?? displayCurrency;
+  const symbol = formatCurrency(0, activeCurrency).replace(/[0-9.,\s]/g, "").trim();
+  const showCurrencyNote = currency && currency !== displayCurrency;
   return (
     <div className="bg-white border border-[#E3E3E3] rounded-sm px-5 py-5">
       <p className="text-xs font-semibold text-[#767676] uppercase tracking-wide text-center mb-4">
@@ -186,7 +191,7 @@ function BigAmountInput({
           error ? "border-[#DB0011]" : "border-[#E3E3E3]"
         }`}
       >
-        <span className="text-2xl font-light text-[#AAAAAA]">{formatCurrency(0, displayCurrency).replace(/[0-9.,\s]/g, "").trim()}</span>
+        <span className="text-2xl font-light text-[#AAAAAA]">{symbol}</span>
         <input
           type="number"
           step="0.01"
@@ -196,6 +201,11 @@ function BigAmountInput({
           className="text-4xl font-bold text-[#333333] bg-transparent outline-none w-44 text-center placeholder-[#D8D8D8] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         />
       </div>
+      {showCurrencyNote && (
+        <p className="text-[11px] text-amber-600 text-center mt-2 font-medium">
+          Amount is in {activeCurrency} (your account currency)
+        </p>
+      )}
       {error && (
         <p className="text-xs text-[#DB0011] text-center mt-2">{error}</p>
       )}
@@ -271,7 +281,7 @@ function TransferPageInner() {
   const [tab, setTab] = useState<Tab>(queryTab === "domestic" ? "domestic" : "own");
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>([]);
-  const [result, setResult] = useState<Transfer | null>(null);
+  const [result, setResult] = useState<{ transfer: Transfer; recipientName: string; fromAccountLabel: string } | null>(null);
   const [fxQuote, setFxQuote] = useState<FxQuote | null>(null);
   const [loadingQuote, setLoadingQuote] = useState(false);
   const [error, setError] = useState("");
@@ -289,7 +299,12 @@ function TransferPageInner() {
 
   if (result) {
     return (
-      <SuccessScreen result={result} onReset={() => { setResult(null); setError(""); }} />
+      <SuccessScreen
+        result={result.transfer}
+        recipientName={result.recipientName}
+        fromAccountLabel={result.fromAccountLabel}
+        onReset={() => { setResult(null); setError(""); }}
+      />
     );
   }
 
@@ -328,7 +343,7 @@ function TransferPageInner() {
         )}
 
         {tab === "own" && (
-          <OwnAccountsForm accounts={accounts} onSuccess={setResult} onError={setError} />
+          <OwnAccountsForm accounts={accounts} onSuccess={(r, recipientName, fromAccountLabel) => setResult({ transfer: r, recipientName, fromAccountLabel })} onError={setError} />
         )}
         {tab === "domestic" && (
           <DomesticForm
@@ -337,7 +352,7 @@ function TransferPageInner() {
             prefillAccNumber={prefillAccNumber}
             prefillBankCode={prefillBankCode}
             prefillName={prefillName}
-            onSuccess={setResult}
+            onSuccess={(r, recipientName, fromAccountLabel) => setResult({ transfer: r, recipientName, fromAccountLabel })}
             onError={setError}
           />
         )}
@@ -348,7 +363,7 @@ function TransferPageInner() {
             setFxQuote={setFxQuote}
             loadingQuote={loadingQuote}
             setLoadingQuote={setLoadingQuote}
-            onSuccess={setResult}
+            onSuccess={(r, recipientName, fromAccountLabel) => setResult({ transfer: r, recipientName, fromAccountLabel })}
             onError={setError}
           />
         )}
@@ -428,7 +443,7 @@ function OwnAccountsForm({
   onError,
 }: {
   accounts: Account[];
-  onSuccess: (r: Transfer) => void;
+  onSuccess: (r: Transfer, recipientName: string, fromAccountLabel: string) => void;
   onError: (e: string) => void;
 }) {
   const { t } = useLanguage();
@@ -439,6 +454,8 @@ function OwnAccountsForm({
 
   const fromAccountId = watch("fromAccountId") ?? "";
   const toAccountId = watch("toAccountId") ?? "";
+  const fromAccount = accounts.find((a) => a.id === fromAccountId);
+  const fromCurrency = fromAccount?.currency ?? "GBP";
   const [otpStep, setOtpStep] = useState<{ formData: OwnForm; maskedEmail: string } | null>(null);
   const [otpLoading, setOtpLoading] = useState(false);
   const [otpWarmingUp, setOtpWarmingUp] = useState(false);
@@ -477,7 +494,13 @@ function OwnAccountsForm({
         setOtpWarmingUp(false);
         setOtpLoading(false);
         setOtpStep(null);
-        onSuccess(res.data.data);
+        {
+          const toAcc = accounts.find((a) => a.id === otpStep.formData.toAccountId);
+          const fromAcc = accounts.find((a) => a.id === otpStep.formData.fromAccountId);
+          const toAccLabel = toAcc ? `${toAcc.type.charAt(0) + toAcc.type.slice(1).toLowerCase()} ••${toAcc.accountNumber.slice(-4)}` : otpStep.formData.toAccountId;
+          const fromAccLabel = fromAcc ? `${fromAcc.type.charAt(0) + fromAcc.type.slice(1).toLowerCase()} ••${fromAcc.accountNumber.slice(-4)}` : otpStep.formData.fromAccountId;
+          onSuccess(res.data.data, toAccLabel, fromAccLabel);
+        }
         return;
       } catch (err: unknown) {
         const { yes, retryAfter } = isColdStart(err);
@@ -533,7 +556,7 @@ function OwnAccountsForm({
         />
       </div>
 
-      <BigAmountInput registerProps={register("amount")} error={errors.amount?.message} />
+      <BigAmountInput registerProps={register("amount")} error={errors.amount?.message} currency={fromCurrency} />
 
       <div className="bg-white border border-[#E3E3E3] rounded-sm px-4 py-3.5">
         <Input
@@ -573,7 +596,7 @@ function DomesticForm({
   prefillAccNumber?: string;
   prefillBankCode?: string;
   prefillName?: string;
-  onSuccess: (r: Transfer) => void;
+  onSuccess: (r: Transfer, recipientName: string, fromAccountLabel: string) => void;
   onError: (e: string) => void;
 }) {
   const { t } = useLanguage();
@@ -597,6 +620,8 @@ function DomesticForm({
   const fromAccountId = watch("fromAccountId") ?? "";
   const toBankCode = watch("toBankCode") ?? "";
   const toAccountNumber = watch("toAccountNumber") ?? "";
+  const fromAccount = accounts.find((a) => a.id === fromAccountId);
+  const fromCurrency = fromAccount?.currency ?? "GBP";
 
   // Pre-fill from beneficiary query params
   useEffect(() => {
@@ -695,7 +720,11 @@ function DomesticForm({
         setOtpWarmingUp(false);
         setOtpLoading(false);
         setOtpStep(null);
-        onSuccess(res.data.data);
+        {
+          const fromAcc = accounts.find((a) => a.id === otpStep.formData.fromAccountId);
+          const fromAccLabel = fromAcc ? `${fromAcc.type.charAt(0) + fromAcc.type.slice(1).toLowerCase()} ••${fromAcc.accountNumber.slice(-4)}` : otpStep.formData.fromAccountId;
+          onSuccess(res.data.data, otpStep.formData.toAccountName, fromAccLabel);
+        }
         return;
       } catch (err: unknown) {
         const { yes, retryAfter } = isColdStart(err);
@@ -725,7 +754,7 @@ function DomesticForm({
     {pendingData && (
       <ConfirmModal
         amount={Number(pendingData.amount)}
-        currency="GBP"
+        currency={fromCurrency}
         recipient={pendingData.toAccountName}
         onConfirm={() => requestOtp(pendingData)}
         onCancel={() => setPendingData(null)}
@@ -914,7 +943,7 @@ function DomesticForm({
         )}
       </SectionCard>
 
-      <BigAmountInput registerProps={register("amount")} error={errors.amount?.message} />
+      <BigAmountInput registerProps={register("amount")} error={errors.amount?.message} currency={fromCurrency} />
 
       <div className="bg-white border border-[#E3E3E3] rounded-sm px-4 py-3.5">
         <Input
@@ -952,7 +981,7 @@ function InternationalForm({
   setFxQuote: (q: FxQuote | null) => void;
   loadingQuote: boolean;
   setLoadingQuote: (b: boolean) => void;
-  onSuccess: (r: Transfer) => void;
+  onSuccess: (r: Transfer, recipientName: string, fromAccountLabel: string) => void;
   onError: (e: string) => void;
 }) {
   const { t } = useLanguage();
@@ -973,6 +1002,8 @@ function InternationalForm({
   const toCountry = watch("toCountry");
   const toCurrency = watch("toCurrency");
   const amount = watch("amount");
+  const fromAccount = accounts.find((a) => a.id === fromAccountId);
+  const fromCurrency = fromAccount?.currency ?? "GBP";
 
   useEffect(() => {
     const currency = COUNTRY_CURRENCY[toCountry ?? ""];
@@ -990,7 +1021,7 @@ function InternationalForm({
     setFxQuote(null);
     try {
       const res = await transfersApi.quote({
-        fromCurrency: "GBP",
+        fromCurrency,
         toCurrency,
         amount: Number(amount),
       });
@@ -1049,7 +1080,11 @@ function InternationalForm({
         setOtpWarmingUp(false);
         setOtpLoading(false);
         setOtpStep(null);
-        onSuccess(res.data.data);
+        {
+          const fromAcc = accounts.find((a) => a.id === otpStep.formData.fromAccountId);
+          const fromAccLabel = fromAcc ? `${fromAcc.type.charAt(0) + fromAcc.type.slice(1).toLowerCase()} ••${fromAcc.accountNumber.slice(-4)}` : otpStep.formData.fromAccountId;
+          onSuccess(res.data.data, otpStep.formData.toAccountName, fromAccLabel);
+        }
         return;
       } catch (err: unknown) {
         const { yes, retryAfter } = isColdStart(err);
@@ -1079,7 +1114,7 @@ function InternationalForm({
     {pendingData && (
       <ConfirmModal
         amount={Number(pendingData.amount)}
-        currency="GBP"
+        currency={fromCurrency}
         recipient={pendingData.toAccountName}
         onConfirm={() => requestOtp(pendingData)}
         onCancel={() => setPendingData(null)}
@@ -1155,10 +1190,10 @@ function InternationalForm({
         </div>
       </SectionCard>
 
-      <BigAmountInput registerProps={register("amount")} error={errors.amount?.message} />
+      <BigAmountInput registerProps={register("amount")} error={errors.amount?.message} currency={fromCurrency} />
 
       {/* FX quote button */}
-      {toCurrency && toCurrency !== "GBP" && (
+      {toCurrency && toCurrency !== fromCurrency && (
         <button
           type="button"
           onClick={getQuote}
@@ -1180,10 +1215,10 @@ function InternationalForm({
           </div>
           <div className="px-4 py-3 space-y-2.5">
             {[
-              { id: "rate",           label: "Rate",                         value: `1 GBP = ${fxQuote.customerRate.toFixed(4)} ${fxQuote.toCurrency}` },
-              { id: "you-send",       label: "You send",                     value: formatCurrency(convert(Number(amount), "GBP"), displayCurrency) },
+              { id: "rate",           label: "Rate",                         value: `1 ${fromCurrency} = ${fxQuote.customerRate.toFixed(4)} ${fxQuote.toCurrency}` },
+              { id: "you-send",       label: "You send",                     value: formatCurrency(convert(Number(amount), fromCurrency), displayCurrency) },
               { id: "recipient-gets", label: t("transfer.recipientGets"),    value: `${fxQuote.convertedAmount.toFixed(2)} ${fxQuote.toCurrency}` },
-              { id: "fees",           label: "Fees",                         value: formatCurrency(convert(fxQuote.fxFee, "GBP"), displayCurrency) },
+              { id: "fees",           label: "Fees",                         value: formatCurrency(convert(fxQuote.fxFee, fromCurrency), displayCurrency) },
             ].map(({ id, label, value }) => (
               <div key={id} className="flex justify-between items-center">
                 <span className="text-xs text-[#767676]">{label}</span>
@@ -1218,26 +1253,64 @@ function InternationalForm({
 
 // ── Success Screen ───────────────────────────────────────────────────────────
 
-function SuccessScreen({ result, onReset }: { result: Transfer; onReset: () => void }) {
+function SuccessScreen({
+  result,
+  recipientName,
+  fromAccountLabel,
+  onReset,
+}: {
+  result: Transfer;
+  recipientName?: string;
+  fromAccountLabel?: string;
+  onReset: () => void;
+}) {
   const { t } = useLanguage();
   const isPending = result.status === "PENDING";
   const [shared, setShared] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const refCode = result.id.slice(0, 8).toUpperCase();
+  const currencySymbol = formatCurrency(0, result.currency).replace(/[0-9.,\s]/g, "").trim();
+  const displayAmount = formatCurrency(Number(result.amount), result.currency);
+  const toLabel = recipientName || result.toAccountNumber || "";
+  const maskedTo = result.toAccountNumber
+    ? `••••${result.toAccountNumber.slice(-4)}`
+    : "";
+  const timestamp = result.createdAt
+    ? new Date(result.createdAt).toLocaleString("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : new Date().toLocaleString("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
 
   const receiptRows = [
-    { label: t("transfer.referenceLabel"), value: result.id.slice(0, 8).toUpperCase() },
-    { label: t("transfer.amount"),         value: formatCurrency(Number(result.amount), result.currency) },
-    { label: t("transfer.type"),           value: result.type.charAt(0) + result.type.slice(1).toLowerCase() },
-    { label: t("transfer.status"),         value: result.status },
+    { label: t("transfer.referenceLabel"), value: refCode },
+    { label: t("transfer.amount"),         value: displayAmount },
+    ...(fromAccountLabel ? [{ label: t("transfer.from"), value: fromAccountLabel }] : []),
+    ...(maskedTo || result.toBank
+      ? [{ label: t("transfer.to"), value: [result.toBank, maskedTo].filter(Boolean).join(" · ") }]
+      : []),
+    { label: t("transfer.type"),   value: result.type.charAt(0) + result.type.slice(1).toLowerCase() },
+    { label: t("transfer.status"), value: result.status },
     ...(result.transferFee && Number(result.transferFee) > 0
       ? [{ label: t("transfer.fee"), value: formatCurrency(Number(result.transferFee), result.currency) }]
       : []),
     ...(result.fxRate
-      ? [{ label: t("transfer.fxRate"), value: `1 GBP = ${Number(result.fxRate).toFixed(4)} ${result.currency}` }]
+      ? [{ label: t("transfer.fxRate"), value: `1 ${result.currency} = ${Number(result.fxRate).toFixed(4)}` }]
       : []),
-    { label: "Date", value: new Date().toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) },
+    ...(result.description ? [{ label: "Description", value: result.description }] : []),
   ];
 
-  const receiptTitle = `Transfer Receipt - ${result.id.slice(0, 8).toUpperCase()}`;
+  const receiptTitle = `Transfer Receipt - ${refCode}`;
 
   async function handleDownload() {
     await downloadReceiptPdf(receiptRows, receiptTitle, `lumina-receipt-${result.id.slice(0, 8)}.pdf`);
@@ -1249,62 +1322,152 @@ function SuccessScreen({ result, onReset }: { result: Transfer; onReset: () => v
     setTimeout(() => setShared(false), 2000);
   }
 
+  function handleCopyRef() {
+    navigator.clipboard.writeText(refCode).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  }
+
   return (
-    <div className="max-w-lg mx-auto lg:max-w-none">
-      {/* Status banner */}
-      <div className={`px-4 py-10 flex flex-col items-center text-center ${isPending ? "bg-amber-50" : "bg-green-50"}`}>
-        <div className={`h-16 w-16 rounded-full flex items-center justify-center mb-4 ${isPending ? "bg-amber-100" : "bg-green-100"}`}>
-          {isPending ? <Clock size={32} className="text-amber-500" /> : <CheckCircle2 size={32} className="text-green-500" />}
-        </div>
-        <h2 className="text-xl font-bold text-[#333333] mb-1">
-          {isPending ? t("transfer.submitted") : t("transfer.complete")}
-        </h2>
-        <p className="text-sm text-[#767676] max-w-xs">
-          {isPending ? t("transfer.submittedDesc") : `${formatCurrency(Number(result.amount), result.currency)} ${t("transfer.completedDesc")}`}
-        </p>
-      </div>
+    <div className="bg-[#F8F8F8] min-h-screen">
+      <div className="max-w-lg mx-auto pb-24 px-4 pt-6 space-y-0">
 
-      {/* Receipt */}
-      <div className="bg-white border-b border-[#E3E3E3]">
-        <div className="px-4 py-2.5 bg-[#F8F8F8] border-b border-[#E3E3E3]">
-          <p className="text-xs font-semibold text-[#767676] uppercase tracking-wide">{t("transfer.receiptLabel")}</p>
-        </div>
-        {receiptRows.map(({ label, value }) => (
-          <div key={label} className="flex justify-between items-center px-4 py-3.5 border-b border-[#E3E3E3] last:border-0">
-            <span className="text-sm text-[#767676]">{label}</span>
-            <span className={`text-sm font-semibold ${label === t("transfer.status") ? (isPending ? "text-amber-500" : "text-green-600") : "text-[#333333]"}`}>
-              {value}
-            </span>
+        {/* ── Hero card ─────────────────────────────────────────── */}
+        <div className="bg-white rounded-t-2xl shadow-sm pt-6 pb-5 px-6 flex flex-col items-center text-center">
+          {/* Lumina brandmark */}
+          <div className="inline-flex items-center justify-center bg-[#DB0011] rounded-full px-3 py-1 mb-5">
+            <span className="text-[11px] font-extrabold text-white tracking-widest">LUMINA</span>
           </div>
-        ))}
-      </div>
 
-      {/* Download + Share */}
-      <div className="grid grid-cols-2 gap-3 px-4 mt-4">
-        <button
-          onClick={handleDownload}
-          className="flex items-center justify-center gap-2 border border-[#E3E3E3] rounded-sm py-3 text-sm font-semibold text-[#333] hover:bg-[#F8F8F8] transition-colors active:bg-[#F0F0F0]"
-        >
-          <Download size={15} className="text-[#DB0011]" />
-          Download
-        </button>
-        <button
-          onClick={handleShare}
-          className="flex items-center justify-center gap-2 border border-[#E3E3E3] rounded-sm py-3 text-sm font-semibold text-[#333] hover:bg-[#F8F8F8] transition-colors active:bg-[#F0F0F0]"
-        >
-          <Share2 size={15} className="text-[#DB0011]" />
-          {shared ? "Copied!" : "Share"}
-        </button>
-      </div>
+          {/* Status icon */}
+          <div
+            className={`h-14 w-14 rounded-full flex items-center justify-center mb-4 ${
+              isPending ? "bg-amber-100" : "bg-green-100"
+            }`}
+          >
+            {isPending
+              ? <Clock size={28} className="text-amber-500" />
+              : <CheckCircle2 size={28} className="text-green-500" />
+            }
+          </div>
 
-      {isPending && (
-        <div className="mx-4 mt-3 bg-amber-50 border border-amber-200 rounded-sm p-3.5">
-          <p className="text-xs text-amber-700 leading-relaxed">{t("transfer.fundsHeld")}</p>
+          {/* Title */}
+          <h2 className="text-[18px] font-bold text-[#1A1A1A] mb-2 leading-tight">
+            {isPending ? t("transfer.submitted") : t("transfer.complete")}
+          </h2>
+
+          {/* Big amount */}
+          <p className="text-4xl font-bold text-[#1A1A1A] tracking-tight">
+            {currencySymbol}{Number(result.amount).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </p>
+
+          {/* Recipient */}
+          {toLabel && (
+            <p className="mt-2 text-[14px] text-[#767676]">
+              to <span className="font-semibold text-[#444]">{toLabel}</span>
+            </p>
+          )}
+
+          {/* Timestamp */}
+          <p className="mt-1.5 text-[11px] text-[#AAAAAA]">{timestamp}</p>
         </div>
-      )}
 
-      <div className="p-4">
-        <Button variant="secondary" fullWidth onClick={onReset}>{t("transfer.makeAnother")}</Button>
+        {/* ── Tear separator ────────────────────────────────────── */}
+        <div className="relative flex items-center bg-white">
+          {/* Left notch */}
+          <div className="absolute -left-2 h-4 w-4 rounded-full bg-[#F8F8F8] z-10 flex-shrink-0" />
+          {/* Dashed line */}
+          <div className="flex-1 border-t-2 border-dashed border-[#E3E3E3] mx-2" />
+          {/* Right notch */}
+          <div className="absolute -right-2 h-4 w-4 rounded-full bg-[#F8F8F8] z-10 flex-shrink-0" />
+        </div>
+
+        {/* ── Receipt details card ──────────────────────────────── */}
+        <div className="bg-white rounded-b-2xl shadow-sm px-5 pb-5 pt-4 space-y-0">
+          {receiptRows.map(({ label, value }, idx) => {
+            const isRef = label === t("transfer.referenceLabel");
+            const isStatus = label === t("transfer.status");
+            let statusClasses = "";
+            if (isStatus) {
+              if (result.status === "APPROVED" || result.status === "COMPLETED") {
+                statusClasses = "text-green-600 bg-green-50 px-2 py-0.5 rounded-full";
+              } else {
+                statusClasses = "text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full";
+              }
+            }
+            return (
+              <div
+                key={idx}
+                className={`flex justify-between items-center py-3 ${
+                  idx < receiptRows.length - 1 ? "border-b border-[#F0F0F0]" : ""
+                }`}
+              >
+                <span className="text-[12px] text-[#AAAAAA] uppercase tracking-wide font-medium">{label}</span>
+                {isRef ? (
+                  <button
+                    type="button"
+                    onClick={handleCopyRef}
+                    className="flex items-center gap-1.5 group"
+                  >
+                    <span className="text-[13px] font-semibold text-[#1A1A1A] font-mono tracking-wider">
+                      {value}
+                    </span>
+                    <svg
+                      viewBox="0 0 16 16"
+                      className={`h-3.5 w-3.5 transition-colors flex-shrink-0 ${copied ? "text-green-500" : "text-[#BBBBBB] group-hover:text-[#767676]"}`}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                    >
+                      {copied
+                        ? <path d="M2 8l4 4 8-8" strokeLinecap="round" strokeLinejoin="round" />
+                        : <>
+                            <rect x="5" y="5" width="8" height="9" rx="1.5" />
+                            <path d="M11 5V3.5A1.5 1.5 0 009.5 2h-6A1.5 1.5 0 002 3.5v8A1.5 1.5 0 003.5 13H5" strokeLinecap="round" />
+                          </>
+                      }
+                    </svg>
+                  </button>
+                ) : isStatus ? (
+                  <span className={`text-[12px] font-semibold ${statusClasses}`}>{value}</span>
+                ) : (
+                  <span className="text-[13px] font-semibold text-[#1A1A1A] text-right max-w-[55%] break-words">{value}</span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* ── Pending notice ────────────────────────────────────── */}
+        {isPending && (
+          <div className="mt-3 bg-amber-50 border border-amber-200 rounded-xl p-3.5">
+            <p className="text-xs text-amber-700 leading-relaxed">{t("transfer.fundsHeld")}</p>
+          </div>
+        )}
+
+        {/* ── Action buttons ────────────────────────────────────── */}
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <button
+            onClick={handleDownload}
+            className="flex items-center justify-center gap-2 border border-[#E3E3E3] rounded-xl py-3 text-sm font-semibold text-[#333] bg-white hover:bg-[#F8F8F8] transition-colors active:bg-[#F0F0F0]"
+          >
+            <Download size={15} className="text-[#DB0011]" />
+            Download
+          </button>
+          <button
+            onClick={handleShare}
+            className="flex items-center justify-center gap-2 border border-[#E3E3E3] rounded-xl py-3 text-sm font-semibold text-[#333] bg-white hover:bg-[#F8F8F8] transition-colors active:bg-[#F0F0F0]"
+          >
+            <Share2 size={15} className="text-[#DB0011]" />
+            {shared ? "Copied!" : "Share"}
+          </button>
+        </div>
+
+        {/* ── Make another transfer ─────────────────────────────── */}
+        <div className="mt-3">
+          <Button fullWidth size="lg" onClick={onReset}>{t("transfer.makeAnother")}</Button>
+        </div>
+
       </div>
     </div>
   );

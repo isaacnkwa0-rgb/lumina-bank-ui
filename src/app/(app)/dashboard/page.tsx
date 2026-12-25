@@ -119,7 +119,7 @@ export default function DashboardPage() {
     }
   }, [user]);
 
-  async function fetchData() {
+  async function fetchData(attempt = 0) {
     setLoading(true);
     setError("");
     try {
@@ -132,8 +132,13 @@ export default function DashboardPage() {
       setTransactions(t.data.data);
       setGoals(g.data.data);
     } catch (e: unknown) {
-      const err = e as { message?: string; response?: { data?: { message?: string } } };
-      setError(err?.response?.data?.message ?? err?.message ?? "Failed to load");
+      const err = e as { message?: string; response?: { data?: { message?: string }; status?: number } };
+      // Network error (server cold start) — auto-retry up to 3 times
+      if (!err.response && attempt < 3) {
+        setTimeout(() => fetchData(attempt + 1), 4000);
+        return;
+      }
+      setError(err?.response?.data?.message ?? err?.message ?? "Failed to load dashboard");
     } finally {
       setLoading(false);
     }
@@ -227,8 +232,9 @@ export default function DashboardPage() {
       </div>
 
       {error && (
-        <div className="mx-4 mb-3 bg-red-50 border border-red-100 rounded-xl px-4 py-3">
+        <div className="mx-4 mb-3 bg-red-50 border border-red-100 rounded-xl px-4 py-3 flex items-center justify-between gap-3">
           <p className="text-xs text-[#DB0011]">{error}</p>
+          <button onClick={() => { fetchData(0); }} className="text-xs font-semibold text-[#DB0011] underline flex-shrink-0">Try again</button>
         </div>
       )}
 
@@ -297,7 +303,7 @@ export default function DashboardPage() {
         <div className="flex items-center justify-between px-4 py-3.5">
           <h2 className="text-[14px] font-bold text-[#1A1A1A]">Recent Transactions</h2>
           <div className="flex items-center gap-3">
-            <button onClick={fetchData} className="text-[#BBBBBB] hover:text-[#DB0011] transition-colors">
+            <button onClick={() => { fetchData(0); }} className="text-[#BBBBBB] hover:text-[#DB0011] transition-colors">
               <RefreshCw size={13} />
             </button>
             <Link href="/transactions" className="text-[12px] text-[#DB0011] font-semibold flex items-center gap-0.5">

@@ -3,117 +3,113 @@ export async function buildReceiptPdf(
   title: string
 ): Promise<Blob> {
   const { jsPDF } = await import("jspdf");
-  const doc = new jsPDF({ unit: "pt", format: "a4" });
-  const W = doc.internal.pageSize.getWidth();
-  const H = doc.internal.pageSize.getHeight();
-  const PAD = 40;
+
+  // Mobile receipt dimensions (390 × 844 pt — iPhone-sized portrait)
+  const W = 390;
+  const ROW_H = 44;
+  const HEADER_H = 160;
+  const FOOTER_H = 56;
+  const BODY_H = rows.length * ROW_H + 24;
+  const H = HEADER_H + BODY_H + FOOTER_H + 20;
+
+  const doc = new jsPDF({ unit: "pt", format: [W, H], orientation: "portrait" });
+
   const red: [number, number, number] = [219, 0, 17];
-  const darkRed: [number, number, number] = [176, 0, 13];
-  const altRow: [number, number, number] = [250, 250, 250];
-  const dark: [number, number, number] = [15, 15, 30];
+  const dark: [number, number, number] = [26, 26, 26];
+  const gray: [number, number, number] = [118, 118, 118];
+  const lightGray: [number, number, number] = [243, 243, 243];
+  const white: [number, number, number] = [255, 255, 255];
+  const green: [number, number, number] = [22, 163, 74];
 
-  // ── Header background ──────────────────────────────────────────
+  // ── Background ──────────────────────────────────────────────────
+  doc.setFillColor(...lightGray);
+  doc.rect(0, 0, W, H, "F");
+
+  // ── Header card ─────────────────────────────────────────────────
   doc.setFillColor(...red);
-  doc.rect(0, 0, W, 110, "F");
+  doc.roundedRect(16, 16, W - 32, HEADER_H - 10, 14, 14, "F");
 
-  // Subtle darker stripe at bottom of header
-  doc.setFillColor(...darkRed);
-  doc.rect(0, 100, W, 10, "F");
-
-  // ── Diamond logo (drawn, no Unicode) ───────────────────────────
-  // Outer diamond
-  const cx = PAD + 18;
-  const cy = 54;
-  const r = 16;
-  doc.setFillColor(255, 255, 255);
-  doc.setDrawColor(255, 255, 255);
-  // Draw diamond as 4-point polygon
-  doc.lines(
-    [[r, -r], [r, r], [-r, r], [-r, -r]],
-    cx - r, cy,
-    [1, 1],
-    "F",
-    true
-  );
-  // Inner diamond (darker red cutout feel)
-  const ir = 8;
-  doc.setFillColor(...red);
-  doc.lines(
-    [[ir, -ir], [ir, ir], [-ir, ir], [-ir, -ir]],
-    cx - ir, cy,
-    [1, 1],
-    "F",
-    true
-  );
-
-  // ── Bank name ──────────────────────────────────────────────────
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(22);
+  // Bank name
+  doc.setTextColor(...white);
+  doc.setFontSize(13);
   doc.setFont("helvetica", "bold");
-  doc.text("LUMINA BANK", cx + r + 10, cy + 8);
+  doc.text("LUMINA BANK", W / 2, 48, { align: "center" });
 
-  // ── Subtitle ───────────────────────────────────────────────────
-  doc.setFontSize(10);
-  doc.setFont("helvetica", "normal");
-  doc.setTextColor(255, 200, 200);
-  doc.text(title.toUpperCase(), W / 2, 90, { align: "center" });
+  // Thin divider
+  doc.setDrawColor(255, 255, 255, 0.3);
+  doc.setLineWidth(0.5);
+  doc.line(40, 56, W - 40, 56);
 
-  // ── Rows ───────────────────────────────────────────────────────
-  let y = 140;
-  const ROW_H = 36;
+  // Status circle
+  const circleY = 100;
+  doc.setFillColor(...white);
+  doc.circle(W / 2, circleY, 24, "F");
 
+  // Checkmark inside circle
+  doc.setDrawColor(...green);
+  doc.setLineWidth(3);
+  doc.lines([[6, 6], [12, -14]], W / 2 - 10, circleY + 2, [1, 1], "");
+
+  // Title below circle
+  doc.setTextColor(...white);
+  doc.setFontSize(13);
+  doc.setFont("helvetica", "bold");
+  doc.text(title.includes("Receipt") ? "Transfer Sent" : title, W / 2, 140, { align: "center" });
+
+  // ── Receipt body card ───────────────────────────────────────────
+  const cardTop = HEADER_H + 14;
+  const cardH = BODY_H + 16;
+  doc.setFillColor(...white);
+  doc.roundedRect(16, cardTop, W - 32, cardH, 14, 14, "F");
+
+  // Dashed tear line near top of card
+  doc.setDrawColor(220, 220, 220);
+  doc.setLineWidth(1);
+  doc.setLineDashPattern([4, 4], 0);
+  doc.line(32, cardTop + 16, W - 32, cardTop + 16);
+  doc.setLineDashPattern([], 0);
+
+  // Notch circles on sides of tear line
+  doc.setFillColor(...lightGray);
+  doc.circle(16, cardTop + 16, 10, "F");
+  doc.circle(W - 16, cardTop + 16, 10, "F");
+
+  // Rows
+  let y = cardTop + 36;
   rows.forEach((row, i) => {
-    // Alternating row background full-width
-    if (i % 2 === 0) {
-      doc.setFillColor(...altRow);
-      doc.rect(0, y - 22, W, ROW_H, "F");
+    if (i > 0) {
+      doc.setDrawColor(240, 240, 240);
+      doc.setLineWidth(0.5);
+      doc.line(32, y - 6, W - 32, y - 6);
     }
 
-    // Label
-    doc.setFontSize(11);
-    doc.setTextColor(140, 140, 140);
+    doc.setFontSize(10);
     doc.setFont("helvetica", "normal");
-    doc.text(row.label, PAD, y);
+    doc.setTextColor(...gray);
+    doc.text(row.label.toUpperCase(), 32, y + 8);
 
-    // Value
-    doc.setTextColor(...dark);
+    doc.setFontSize(12);
     doc.setFont("helvetica", "bold");
-    doc.text(row.value, W - PAD, y, { align: "right" });
+    doc.setTextColor(...dark);
+    // Truncate long values
+    const val = row.value.length > 28 ? row.value.slice(0, 27) + "…" : row.value;
+    doc.text(val, W - 32, y + 8, { align: "right" });
 
     y += ROW_H;
   });
 
-  // ── Divider ────────────────────────────────────────────────────
-  y += 12;
-  doc.setDrawColor(220, 220, 220);
-  doc.setLineWidth(0.5);
-  doc.line(PAD, y, W - PAD, y);
-
-  // ── Footer ─────────────────────────────────────────────────────
-  doc.setFillColor(248, 248, 248);
-  doc.rect(0, H - 60, W, 60, "F");
-  doc.setFontSize(8.5);
+  // ── Footer ──────────────────────────────────────────────────────
+  const footerTop = cardTop + cardH + 16;
+  doc.setFontSize(8);
   doc.setFont("helvetica", "normal");
-  doc.setTextColor(160, 160, 160);
+  doc.setTextColor(...gray);
+  doc.text("Lumina Bank plc  ·  FCA No. 56754  ·  FSCS protected up to £85,000", W / 2, footerTop + 14, { align: "center" });
   doc.text(
-    "Lumina Bank plc  |  FCA Register No. 56754  |  FSCS protected up to \xA385,000",
+    `Generated ${new Date().toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}`,
     W / 2,
-    H - 36,
+    footerTop + 28,
     { align: "center" }
   );
-  doc.text(
-    `Generated ${new Date().toLocaleString("en-GB", {
-      day: "2-digit", month: "short", year: "numeric",
-      hour: "2-digit", minute: "2-digit",
-    })}`,
-    W / 2,
-    H - 20,
-    { align: "center" }
-  );
-
-  // Left red accent bar on footer
-  doc.setFillColor(...red);
-  doc.rect(0, H - 60, 4, 60, "F");
 
   return doc.output("blob");
 }
